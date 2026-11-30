@@ -107,6 +107,25 @@ footer{max-width:980px;margin:0 auto;padding:10px 14px 30px;font-size:.8rem;colo
 @media print{.top,.no-print{display:none!important}body{background:#fff}.card{break-inside:avoid}}
 .f .chk{display:inline-flex;font-size:.95rem;color:var(--ink);margin:0}
 .shot .top{position:static}
+a.rl{color:var(--green2);text-decoration:underline dotted;text-underline-offset:2px}
+a.rl.lib{text-decoration:none;margin-left:2px;font-size:.85em}
+.strip{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin:0 0 12px}
+.strip .cnt{flex:1;min-width:90px;border-radius:12px;padding:8px 12px;border:1px solid var(--line);background:var(--paper)}
+.strip .cnt b{display:block;font-size:1.5rem;line-height:1.1}
+.strip .cnt.ok{background:var(--ok-bg)}.strip .cnt.no{background:var(--trap-bg)}.strip .cnt.unk{background:var(--unk-bg)}
+.strip .next{flex:3;min-width:220px;border-radius:12px;padding:8px 12px;background:var(--green);color:#fff}
+.strip .next a{color:#fff}
+.paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.path{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.path h2{margin:0 0 4px}.path p{margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.path a.go{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;text-decoration:none;color:var(--ink);background:#fff;min-height:44px}
+.path a.go.main{background:var(--green);color:#fff;border-color:var(--green)}
+.req{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.req:last-child{border-bottom:0}.req .txt{flex:1}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 12px}
+.warnbox{background:var(--warn-bg);border:1px solid #e7cf87;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.9rem}
+.bad{background:var(--trap-bg)}
+.chip.on .muted{color:inherit;opacity:.75}
 
 </style>
 </head>
@@ -449,6 +468,8 @@ function x(e, t) {
 }
 function ie(e, t, n) {
   if (!t || !n) return !1;
+  /* CFI Navigator: blank lines are Unknown, not 0. Once the hours screen was submitted, continue. */
+  if (t.__answered) return !0;
   let r = re[e],
     i = r.lines.every((e) => {
       let n = t[e.id];
@@ -486,7 +507,7 @@ function ue(e, t) {
   return se({
     id: `hours`,
     prompt: t,
-    help: `Use 0 if that line is empty. Helicopter time does not count on a line that must be in an airplane. The gap is calculated only after every line and every task has an answer.`,
+    help: `Leave a line blank if you don't know it: it stays Unknown and is never counted as 0. Helicopter time does not count on a line that must be in an airplane.`,
     kind: `hours`,
     hoursSet: e,
   });
@@ -503,7 +524,7 @@ function de(e, t, n) {
       tasks: re[t].tasks.map((e) => ({
         id: e.id,
         label: e.label,
-        done: i[e.id] === `yes` ? `yes` : `no`,
+        done: i[e.id] === `yes` ? `yes` : i[e.id] === `no` ? `no` : `unknown`,
       })),
     },
   };
@@ -972,7 +993,7 @@ function ye(e) {
   if (!ie(t, e.hours, e.tasks))
     return ue(
       t,
-      `What time is already logged? Remaining time is not computed until every line is filled.`,
+      `What time is already logged? Leave any line you do not know blank; it stays Unknown.`,
     );
   let n = [];
   return {
@@ -1472,7 +1493,7 @@ function we(e) {
   if (e.trainingCategory === `ASEL` && !ie(`commercial-asel`, e.hours, e.tasks))
     return ue(
       `commercial-asel`,
-      `What time is already logged toward 61.129(a)? Remaining hours are not computed until every line is filled.`,
+      `What time is already logged toward 61.129(a)? Leave any line you do not know blank; it stays Unknown.`,
     );
   let t = [],
     n = [
@@ -2803,6 +2824,21 @@ function latestEndorsement(p, codes, mm){ const list=(p.endorsements||[]).filter
 function hasEndorsement(p, codes){ return (p.endorsements||[]).some(e=>codes.includes(e.code)); }
 function latestTest(p, code){ const l=(p.tests||[]).filter(t=>t.test===code && t.date).sort((a,b)=>b.date.localeCompare(a.date)); return l[0]||null; }
 
+/* ---------- regulation links (eCFR section URL + library entry) ---------- */
+function ecfrUrl(sec){ // sec like "61.109(a)(1)" or "1552.7(a)" or "141 App D"
+  const m=/^(\d+)\.(\d+[a-z]?)((?:\([a-zA-Z0-9]+\))*)$/.exec(sec); if(!m) return null;
+  const part=m[1], base=`${part}.${m[2]}`; const title = part==="1552" ? 49 : 14;
+  return `https://www.ecfr.gov/current/title-${title}/section-${base}${m[3]?`#p-${base}${m[3]}`:""}`;
+}
+function libraryIdFor(sec){ if(RULE_MAP.has(sec)) return sec; let s=sec; while(/\([^()]*\)$/.test(s)){ s=s.replace(/\([^()]*\)$/,""); if(RULE_MAP.has(s)) return s; } return null; }
+/* Escapes text, then turns section numbers and A-numbers into links. */
+function regs(text){
+  let h=esc(text||"");
+  h=h.replace(/\b(A\.\d{1,3})\b/g,(m,a)=> RULE_MAP.has(a)?`<a class="rl" href="#/library?q=${encodeURIComponent(a)}">${a}</a>`:a);
+  h=h.replace(/(^|[^\w.>\/=])((?:61|67|91|141|1552)\.\d+[a-z]?(?:\([a-zA-Z0-9]+\))*)/g,(m,pre,sec)=>{ const u=ecfrUrl(sec); if(!u) return m; const lib=libraryIdFor(sec); return `${pre}<a class="rl" href="${u}" target="_blank" rel="noopener" title="Open on eCFR">${sec}</a>${lib?`<a class="rl lib" href="#/library?q=${encodeURIComponent(lib)}" title="Library entry">ⓘ</a>`:""}`; });
+  return h;
+}
+
 /* ---------- states ---------- */
 const ST = {ok:{cls:"ok",label:"Verified"}, no:{cls:"no",label:"Pending"}, unk:{cls:"unk",label:"Unknown, verify"}};
 const pill = (s, txt) => `<span class="pill ${ST[s].cls}">${esc(txt||ST[s].label)}</span>`;
@@ -2815,10 +2851,12 @@ function instrumentCredit(p){
   if(a==null && s==null && d==null) return {have:null, note:"Enter actual, simulated (hood), and device instrument time."};
   const dev = d==null?0:Math.min(d,20);
   const have=(a||0)+(s||0)+dev;
-  let note=`Actual ${fmtH(a||0)} + simulated in aircraft ${fmtH(s||0)} + device ${fmtH(dev)}`;
-  if(d!=null && d>20) note+=` (device time capped at 20 of ${fmtH(d)}, 61.65(j))`;
+  const missing=[a==null?"actual":null,s==null?"simulated in aircraft":null,d==null?"device":null].filter(Boolean);
+  let note=`Actual ${a==null?"unknown":fmtH(a)} + simulated in aircraft ${s==null?"unknown":fmtH(s)} + device ${d==null?"unknown":fmtH(dev)}`;
+  if(d!=null && d>20) note+=` (device time capped at 20 of ${fmtH(d)} under 61.65(j); up to 30 in an FFS or FTD under a part 142 program, 61.65(h)(1))`;
   note+=`. 61.65(i): a basic ATD counts for at most 10 hours and an advanced ATD at most 20; verify the device type and the 61.65(h) FFS/FTD rules.`;
-  return {have,note};
+  if(missing.length) note+=` Blank parts (${missing.join(", ")}) are Unknown, not 0: ${fmtH(have)} is a known minimum.`;
+  return {have, atLeast: missing.length>0, note};
 }
 const CERTS = {
   ppl:{title:"Private Pilot, ASEL", reg:"14 CFR 61.109(a)", set:"private-asel", age:17, ageReg:"61.103(a)",
@@ -2876,10 +2914,10 @@ function evalCert(id,p){
   const C=CERTS[id]; let lines=[];
   if(C.set){ const set=LEGACY.hourSets[C.set];
     lines=set.lines.map(l=>{ const f=C.map[l.id]; let have=null, note=(C.notes||{})[l.id]||"";
-      if(f==="*instrument"){ const ic=instrumentCredit(p); have=ic.have; note=(note?note+" ":"")+ic.note; } else if(f) have=H(p,f);
-      return {id:l.id,label:l.label,hint:l.hint,required:l.required,have,note,reg:set.regulation}; });
+      let atLeast=false; if(f==="*instrument"){ const ic=instrumentCredit(p); have=ic.have; atLeast=!!ic.atLeast; note=(note?note+" ":"")+ic.note; } else if(f) have=H(p,f);
+      return {id:l.id,label:l.label,hint:l.hint,required:l.required,have,atLeast,note,reg:set.regulation}; });
   } else lines=(C.lines||[]).map(l=>({...l, have:H(p,l.field), note:""}));
-  lines.forEach(l=>{ l.remaining = l.have==null?null:Math.max(0,l.required-l.have); l.met = l.have==null?null:l.have>=l.required; });
+  lines.forEach(l=>{ if(l.have==null){ l.remaining=null; l.met=null; } else if(l.atLeast && l.have<l.required){ l.remaining=null; l.met=null; } else { l.remaining=Math.max(0,l.required-l.have); l.met=l.have>=l.required; } });
   const tasks = C.set ? LEGACY.hourSets[C.set].tasks.map(t=>({id:C.set+":"+t.id,label:t.label,reg:LEGACY.hourSets[C.set].regulation})) : [];
   const events=[...tasks, ...(C.extraEvents||[]).map(e=>({...e,id:id+":"+e.id}))].map(e=>{ let st=tri((p.events||{})[e.id]), src="manual";
     if(st==="unk" && e.codes && hasEndorsement(p,e.codes)){ st="ok"; src="profile"; }
@@ -3044,6 +3082,38 @@ function evalEndorse(def,p){
   return {items, missing, unknown, verdict};
 }
 
+/* ---------- summary strip: Met / Missing / Unknown + next step ---------- */
+function eligSummary(E){
+  const items=[...E.lines.map(l=>({k:"line",st:l.met===true?"ok":l.met===false?"no":"unk",l})), ...E.prereqs.map(x=>({k:"pre",st:x.state,x})), ...E.events.map(x=>({k:"ev",st:x.state,x}))];
+  const c={ok:0,no:0,unk:0}; items.forEach(i=>c[i.st]++);
+  let next="";
+  const short=E.lines.filter(l=>l.met===false).sort((a,b)=>b.remaining-a.remaining);
+  const preNo=E.prereqs.find(x=>x.state==="no"), evNo=E.events.find(x=>x.state==="no");
+  if(preNo) next=`Resolve: ${preNo.label} (${preNo.reg}).`;
+  else if(short.length) next=`Biggest gap: ${fmtH(short[0].remaining)} h of "${short[0].label}" (${short[0].reg}). Other gaps may be flown at the same time; they don't add.`;
+  else if(evNo) next=`Complete: ${evNo.label} (${evNo.reg}).`;
+  else { const u=items.find(i=>i.st==="unk"); if(u) next=`Fill in or verify: ${u.k==="line"?u.l.label:u.x.label}.`; else next="Minimums met on the data entered. Readiness is the instructor's determination (ACS)."; }
+  return {...c, total:items.length, next};
+}
+function stripHtml(S){ return `<div class="strip"><div class="cnt ok"><b>${S.ok}</b>Met</div><div class="cnt no"><b>${S.no}</b>Missing</div><div class="cnt unk"><b>${S.unk}</b>Unknown</div><div class="next"><div class="small" style="opacity:.8">Next step</div>${regs(S.next)}</div></div>`; }
+
+/* ---------- per-stage roadmap checklists ---------- */
+function stageChecklist(id,p){
+  const items=[];
+  const fromEndorse=(eid)=>{ const def=ENDORSE.find(d=>d.id===eid); evalEndorse(def,p).items.forEach(i=>items.push({label:i.label,reg:i.reg,state:i.state,judgment:i.judgment})); };
+  if(id==="zero"){ items.push({label:"Student pilot certificate",reg:"61.83, 61.3(a)",state:autoCert(1)(p)},{label:"At least 16 (airplane)",reg:"61.83(a)",state:autoAge(16)(p)},{label:"Medical valid for student privileges",reg:"61.23(a)",state:autoMedical("private")(p)},{label:citizen.label,reg:citizen.reg,state:citizen.auto(p)}); }
+  else if(id==="presolo"){ fromEndorse("first-solo"); items.push({label:"Solo endorsement A.6 held",reg:"A.6, 61.87(n)",state:autoEnd(["A.6","A.7"])(p)}); }
+  else if(id==="soloxc"){ fromEndorse("solo-xc"); items.push({label:"Solo cross-country endorsement A.9 held",reg:"A.9, 61.93(c)",state:autoEnd(["A.9"])(p)}); }
+  else if(CERTS[id]){ const E=evalCert(id,p);
+    E.prereqs.forEach(x=>items.push({label:x.label,reg:x.reg,state:x.state}));
+    E.lines.forEach(l=>items.push({label:l.label,reg:l.reg,state:l.met===true?"ok":l.met===false?"no":"unk",extra:l.met===false?`${fmtH(l.remaining)} h missing`:l.have!=null?`${fmtH(l.have)} / ${l.required} h`:`? / ${l.required} h`}));
+    E.events.forEach(x=>items.push({label:x.label,reg:x.reg,state:x.state}));
+    const map={ppl:"private-pt",ir:"instrument-pt",cpl:"commercial-pt",me:"me-addon",cfi:"cfi-initial",cfii:"cfii",mei:"mei"}; const def=ENDORSE.find(d=>d.id===map[id]); if(def) items.push({label:`Endorsements to sign when ready: ${def.rules.join(", ")}`,reg:def.rules.join(", "),state:"unk",info:true});
+  }
+  const next=items.find(i=>i.state==="no"&&!i.info)||items.find(i=>i.state==="unk"&&!i.info);
+  return {items,next,done:items.filter(i=>i.state==="ok").length,total:items.filter(i=>!i.info).length};
+}
+
 /* ---------- shell ---------- */
 const APP = document.getElementById("app");
 const DISCLAIMER = `Study and planning aid only. Instructor judgment and the current regulations (14 CFR, eCFR) and AC 61-65K govern. This app does not make a proficiency determination or issue anything.`;
@@ -3074,26 +3144,17 @@ function render(){
 /* ---------- dashboard ---------- */
 VIEWS.home = ()=>{
   const p=activeProfile();
-  let summary="";
-  if(p){ const rm=roadmap(p); const cur=currencyItems(p).filter(i=>i.state==="no"||i.state==="warn");
-    summary=`<div class="card"><div class="row"><div class="grow"><div class="small muted">Active pilot</div><h2 style="margin:0">${esc(p.name)}</h2><div class="small muted">${esc(CERT_LABEL[p.certificate||""])}${(p.ratings||[]).length?" · "+esc(p.ratings.join(", ")):""}${(p.instrument||[]).length?" · "+esc(p.instrument.join(", ")):""}${(p.cfiRatings||[]).length?" · "+esc(p.cfiRatings.join(", ")):""}</div></div>
-      <a class="btn small" href="#/student/${esc(p.id)}">Edit</a></div>
-      <p style="margin:.6em 0 0"><b>Next step:</b> ${rm.current?`Stage ${rm.current.n}, ${esc(rm.current.title)} (${esc(rm.current.regs)}). <a href="${rm.current.link}">Check it</a>`:"All ten roadmap stages show as complete."}</p>
-      ${cur.length?`<p style="margin:.4em 0 0"><b>Attention:</b> ${cur.map(i=>`<span class="pill ${i.state}">${esc(i.label)}: ${i.state==="no"?"expired":"due soon"}</span>`).join(" ")} <a href="#/currency">dates</a></p>`:""}
-    </div>`; }
-  return `${summary}
-  <div class="tiles">
-    <a class="tile primary" href="#/student/new"><div class="ic">＋</div><b>New pilot</b><span>Start a profile at any experience level</span></a>
-    <a class="tile" href="#/students"><div class="ic">👥</div><b>My students</b><span>${state.profiles.length} profile${state.profiles.length===1?"":"s"} · export / import</span></a>
-    <a class="tile" href="#/roadmap"><div class="ic">🧭</div><b>Training roadmap</b><span>Zero hours to CFI, CFII, MEI</span></a>
-    <a class="tile" href="#/endorse"><div class="ic">✍️</div><b>Endorsement finder</b><span>Prerequisites, verdict, AC 61-65K text</span></a>
-    <a class="tile" href="#/eligibility"><div class="ic">📊</div><b>Flight-hour eligibility</b><span>Have vs. required, per certificate</span></a>
-    <a class="tile" href="#/currency"><div class="ic">📅</div><b>Currency &amp; expirations</b><span>Calendar-month math from profile dates</span></a>
-    <a class="tile" href="#/practice"><div class="ic">🎯</div><b>DPE practice</b><span>${SCENARIOS.length} scenarios · mastery by topic</span></a>
-    <a class="tile" href="#/library"><div class="ic">📚</div><b>Regulation library</b><span>Search A-numbers, sections, keywords</span></a>
-    <a class="tile" href="#/guided"><div class="ic">🧩</div><b>Guided checklist</b><span>The original step-by-step instructor checklist</span></a>
+  const go_=(href,label,sub,main)=>`<a class="go ${main?"main":""}" href="${href}"><span><b>${label}</b>${sub?`<br><span class="small" style="opacity:.75">${sub}</span>`:""}</span><span>›</span></a>`;
+  let active=""; if(p){ const rm=roadmap(p); const due=currencyItems(p).filter(i=>i.state==="no"||i.state==="warn").length; active=`<div class="small" style="margin-top:8px">Active: <b>${esc(p.name)}</b> · ${rm.current?`next: ${esc(rm.current.title)}`:"roadmap complete"}${due?` · <a href="#/currency">${due} date${due>1?"s":""} need attention</a>`:""}</div>`; }
+  return `<div class="paths">
+   <section class="path"><h2>🧑‍✈️ Solve a pilot scenario</h2><p>Type the facts you have. See what's met, missing, or unknown.</p>
+    ${go_("#/quick","Quick scenario","No profile needed",true)}${go_("#/eligibility","Eligibility by certificate","Have vs. required, Part 61 / 141")}${go_("#/endorse","Endorsement checker","Prerequisites, A-number, who signs")}</section>
+   <section class="path"><h2>🎓 Study as a CFI candidate</h2><p>Practice DPE-style questions and look things up.</p>
+    ${go_("#/practice/setup","DPE practice",`${SCENARIOS.length} scenarios · pick topics and difficulty`,true)}${go_("#/library","Regulation library","A-numbers, 14 CFR sections, keywords")}${go_("#/endorse","Endorsement finder","AC 61-65K text by situation")}</section>
+   <section class="path"><h2>📋 Work as an instructor</h2><p>Track students from zero to CFI.</p>
+    ${go_("#/students","My students",`${state.profiles.length} profile${state.profiles.length===1?"":"s"}`,true)}${go_("#/roadmap","Training roadmap","Stage checklists: done and next")}${go_("#/currency","Currency and expirations","Flight review, IPC, medical, solo")}${go_("#/students","Import logbook CSV / backups","Open a student, then Import CSV; export JSON here")}${active}</section>
   </div>
-  <div class="disclaimer">${esc(DISCLAIMER)}</div>`;
+  <p class="small muted" style="margin-top:12px">Also: <a href="#/guided">guided step-by-step checklist</a> · <a href="#/about">about</a></p>`;
 };
 
 /* ---------- students ---------- */
@@ -3159,18 +3220,19 @@ VIEWS.eligibility = (r)=>{
   const E=evalCert(cid,p);
   const tabs=Object.entries(CERTS).map(([k,c])=>`<a class="chip ${k===cid?"on":""}" href="#/eligibility?c=${k}${r.q.part?"&part="+r.q.part:""}">${esc(c.title.split(",")[0].replace("Flight Instructor Instrument (CFII)","CFII").replace("Multiengine Instructor (MEI)","MEI").replace("Initial Flight Instructor","Initial CFI"))}</a>`).join("");
   const vcls=E.verdict; const vtxt= E.verdict==="ok"?"Minimums met on the data entered":E.verdict==="no"?"Not yet eligible":"Incomplete data, verify";
-  const lines=E.lines.map(l=>`<div class="line"><div class="lab"><span>${esc(l.label)}</span><b>${fmtH(l.have)} / ${l.required} h</b></div>${barHtml(l)}<div class="row small"><span class="grow muted">${l.have==null?pill("unk"):l.met?pill("ok","Met"):`<span class="pill no">${fmtH(l.remaining)} h remaining</span>`} ${esc(l.reg||"")}</span></div>${(l.hint||l.note)?`<div class="small muted">${esc([l.hint,l.note].filter(Boolean).join(" "))}</div>`:""}</div>`).join("");
-  const ev=E.events.map(e=>`<div class="item"><div class="txt">${esc(e.label)}<div class="reg">${esc(e.reg)}${e.src==="profile"?" · from profile (tap to override)":""}</div></div>${p.id&&state.profiles.includes(p)?triBtn("events."+e.id,e.state):pill(e.state)}</div>`).join("");
-  const pr=E.prereqs.map(e=>`<div class="item"><div class="txt">${esc(e.label)}<div class="reg">${esc(e.reg)}${e.detail?" · "+esc(e.detail):""}</div></div>${pill(e.state)}</div>`).join("");
+  const lines=E.lines.map(l=>`<div class="line"><div class="lab"><span>${esc(l.label)}</span><b>${fmtH(l.have)} / ${l.required} h</b></div>${barHtml(l)}<div class="row small"><span class="grow muted">${l.met==null?pill("unk",l.have==null?"Unknown":"Unknown: at least "+fmtH(l.have)):l.met?pill("ok","Met"):`<span class="pill no">Missing ${fmtH(l.remaining)} h</span>`} ${regs(l.reg||"")}</span></div>${(l.hint||l.note)?`<div class="small muted">${regs([l.hint,l.note].filter(Boolean).join(" "))}</div>`:""}</div>`).join("");
+  const ev=E.events.map(e=>`<div class="item"><div class="txt">${esc(e.label)}<div class="reg">${regs(e.reg)}${e.src==="profile"?" · from profile (tap to override)":""}</div></div>${p.id&&state.profiles.includes(p)?triBtn("events."+e.id,e.state):pill(e.state)}</div>`).join("");
+  const pr=E.prereqs.map(e=>`<div class="item"><div class="txt">${esc(e.label)}<div class="reg">${regs(e.reg)}${e.detail?" · "+regs(e.detail):""}</div></div>${pill(e.state)}</div>`).join("");
   let p141="";
   if(part==="141"){ const P=E.C.p141; p141=`<div class="card"><h3>Part 141 view: ${esc(P.app)}</h3><p class="small">These are the appendix minimums in 14 CFR part 141 (eCFR current as of 2026-11-25). <b>The school's FAA-approved training course outline governs</b> and may require more. Course hours come from the school's training records; logbook totals shown are only an approximation.</p>
     ${P.lines.length?P.lines.map(([lab,req,f,par])=>{ let have=null; if(f==="*instrument") have=instrumentCredit(p).have; else if(f) have=H(p,f); const l={have,required:req,met:have==null?null:have>=req}; return `<div class="line"><div class="lab"><span>${esc(lab)} <span class="reg">${esc(par)}</span></span><b>${f?fmtH(have):"course"} / ${req} h</b></div>${f?barHtml(l):`<div class="small muted">From the school's records.</div>`}</div>`; }).join(""):`<p class="small muted">No appendix hour table applied here.</p>`}
     ${P.events.length?`<ul class="small">${P.events.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</div>`; }
   return `<h1>Flight-hour eligibility</h1>${pilotPicker()}
   <div class="chips">${tabs}</div>
+  ${stripHtml(eligSummary(E))}
   <div class="row small" style="margin-bottom:8px">View: <a class="chip ${part==="61"?"on":""}" href="#/eligibility?c=${cid}&part=61">Part 61</a><a class="chip ${part==="141"?"on":""}" href="#/eligibility?c=${cid}&part=141">Part 141</a></div>
-  <div class="verdict ${vcls}"><b>${esc(E.C.title)}: ${vtxt}</b><div class="small">${esc(E.C.reg)} · ${E.total?`${E.met} of ${E.total} hour minimums met${E.unknown?`, ${E.unknown} unknown`:""}`:"No hour minimums"} · ${E.events.filter(e=>e.state==="ok").length} of ${E.events.length} events verified · ${E.prereqs.filter(e=>e.state==="ok").length} of ${E.prereqs.length} prerequisites verified</div></div>
-  ${E.C.info?`<div class="card small">${esc(E.C.info)}</div>`:""}
+  <div class="verdict ${vcls}"><b>${esc(E.C.title)}: ${vtxt}</b><div class="small">${regs(E.C.reg)} · ${E.total?`${E.met} of ${E.total} hour minimums met${E.unknown?`, ${E.unknown} unknown`:""}`:"No hour minimums"} · ${E.events.filter(e=>e.state==="ok").length} of ${E.events.length} events verified · ${E.prereqs.filter(e=>e.state==="ok").length} of ${E.prereqs.length} prerequisites verified</div></div>
+  ${E.C.info?`<div class="card small">${regs(E.C.info)}</div>`:""}
   ${E.lines.length?`<details class="card" open><summary>Hours: have / required</summary>${lines}<p class="small muted" style="margin-top:8px"><b>Hours overlap.</b> One flight can count on several lines (for example PIC cross-country is also PIC and total time), so remaining hours on different lines can't be added together. The biggest single gap is the least time still needed, and only if the flying fits every short line at once.</p></details>`:""}
   <details class="card" open><summary>Specific events to verify in the logbook (${E.events.filter(e=>e.state==="ok").length}/${E.events.length})</summary>${ev||'<p class="small muted">None.</p>'}<p class="small muted">Hours alone don't prove these. Check dates, distances, towered airports and the 2-calendar-month prep windows in the logbook.</p></details>
   <details class="card" ${E.verdict!=="ok"?"open":""}><summary>Eligibility prerequisites</summary>${pr||'<p class="small muted">None.</p>'}</details>
@@ -3186,16 +3248,21 @@ VIEWS.roadmap = ()=>{
   return `<h1>Training roadmap</h1>${pilotPicker("Placed from")}
   <div class="disclaimer">A common sequence, not a mandatory order. Pilots switch categories, add multiengine at any level, or train under Part 141 with a different course order.</div>
   ${R.alt.map(a=>`<div class="card small"><b>Alternate path:</b> ${esc(a)}</div>`).join("")}
-  ${R.stages.map(s=>`<div class="stage ${s.status}"><div class="num">${s.done?"✓":s.n}</div><div class="grow"><div class="row"><b class="grow">${esc(s.title)}</b>${p?lab[s.status]:""}</div><div class="reg">${esc(s.regs)}</div><div class="small" style="margin-top:4px">${esc(s.what)}</div>${s.status==="current"||s.status==="open"?`<div style="margin-top:6px"><a class="btn small" href="${s.link}">Check this stage</a></div>`:""}</div></div>`).join("")}`;
+  ${R.stages.map(s=>`<div class="stage ${s.status}"><div class="num">${s.done?"✓":s.n}</div><div class="grow"><div class="row"><b class="grow">${esc(s.title)}</b>${p?lab[s.status]:""}</div><div class="reg">${regs(s.regs)}</div><div class="small" style="margin-top:4px">${esc(s.what)}</div>${p?stageBox(s,p):""}${s.status==="current"||s.status==="open"?`<div style="margin-top:6px"><a class="btn small" href="${s.link}">Check this stage</a></div>`:""}</div></div>`).join("")}`;
 };
+
+function stageBox(s,p){ if(s.done) return `<div class="small muted" style="margin-top:4px">✓ Shown as held on the profile.</div>`; const C=stageChecklist(s.id,p); if(!C.items.length) return "";
+  const icon=st=>st==="ok"?'<span class="pill ok">✓</span>':st==="no"?'<span class="pill no">✗</span>':'<span class="pill unk">?</span>';
+  return `<details class="sec" ${s.status==="current"?"open":""} style="margin-top:6px"><summary>Checklist: ${C.done} of ${C.total} done${C.next?` · <b>Next:</b> ${esc(C.next.label)}`:""}</summary>
+   ${C.items.map(i=>i.info?`<div class="small muted" style="padding:6px 0">${regs(i.label)}</div>`:`<div class="req"><div class="txt small">${esc(i.label)}${i.extra?` <span class="muted">(${esc(i.extra)})</span>`:""}${i.judgment?' <span class="pill warn">instructor judgment</span>':""}<div class="reg">${regs(i.reg)}</div></div>${icon(i.state)}</div>`).join("")}</details>`; }
 
 /* ---------- endorsement checker ---------- */
 function ruleCard(rule, why, open){
   if(!rule) return "";
   return `<details class="card" ${open?"open":""}><summary><span class="pill" style="background:#ece5d8">${esc(rule.ac||"Rule")}</span> ${esc(rule.title)}</summary>
-   ${why?`<p><b>${esc(why)}</b></p>`:""}<p>${esc(rule.summary)}</p>
-   <dl class="kv"><dt>Regulation</dt><dd>${esc(rule.regulation)}</dd><dt>Who can sign</dt><dd>${esc(rule.whoCanSign)}</dd><dt>Time limit</dt><dd>${esc(rule.timeLimit)}</dd><dt>Knowledge test</dt><dd>${esc(rule.knowledgeTest)}</dd><dt>Practical test</dt><dd>${esc(rule.practicalTest)}</dd><dt>Experience</dt><dd>${esc(rule.experience)}</dd></dl>
-   ${rule.notes?`<p class="small muted">${esc(rule.notes)}</p>`:""}
+   ${why?`<p><b>${esc(why)}</b></p>`:""}<p>${regs(rule.summary)}</p>
+   <dl class="kv"><dt>Regulation</dt><dd>${regs(rule.regulation)}</dd><dt>Who can sign</dt><dd>${regs(rule.whoCanSign)}</dd><dt>Time limit</dt><dd>${regs(rule.timeLimit)}</dd><dt>Knowledge test</dt><dd>${regs(rule.knowledgeTest)}</dd><dt>Practical test</dt><dd>${regs(rule.practicalTest)}</dd><dt>Experience</dt><dd>${regs(rule.experience)}</dd></dl>
+   ${rule.notes?`<p class="small muted">${regs(rule.notes)}</p>`:""}
    ${rule.sample?`<div class="sample"><div class="small muted">Draft logbook wording, from AC 61-65K ${esc(rule.ac||"")}</div>${esc(rule.sample)}<div class="small muted" style="margin-top:6px">${esc(LEGACY.sigLine)}</div></div>`:`<p class="small muted">No AC 61-65K sample. This is a requirement, not a logbook endorsement.</p>`}
    <p class="reg">Last verified ${esc(rule.lastVerified)}. ${esc(rule.verifiedAgainst)}.</p></details>`;
 }
@@ -3206,10 +3273,10 @@ VIEWS.endorse = (r)=>{
   const def=ENDORSE.find(d=>d.id===sel); if(!def) return list;
   const E=evalEndorse(def,p);
   const vt=E.verdict==="ok"?"Ready to endorse, subject to your judgment":E.verdict==="no"?"Not ready":"Not confirmed: items unknown";
-  const items=E.items.map(it=>`<div class="item"><div class="txt">${esc(it.label)}${it.judgment?' <span class="pill warn">instructor judgment</span>':""}<div class="reg">${esc(it.reg)}${it.src==="profile"&&it.auto?" · from profile":""}</div></div>${(!it.auto||it.state==="unk"||it.src==="manual")&&p?triBtn("checks."+def.id+"."+it.id, it.state):pill(it.state)}</div>`).join("");
+  const items=E.items.map(it=>`<div class="item"><div class="txt">${esc(it.label)}${it.judgment?' <span class="pill warn">instructor judgment</span>':""}<div class="reg">${regs(it.reg)}${it.src==="profile"&&it.auto?" · from profile":""}</div></div>${(!it.auto||it.state==="unk"||it.src==="manual")&&p?triBtn("checks."+def.id+"."+it.id, it.state):pill(it.state)}</div>`).join("");
   return `<h1>${esc(def.title)}</h1>${pilotPicker()}${list}
   <div class="verdict ${E.verdict}"><b>${vt}</b>${E.missing.length?`<div class="small">Missing: ${E.missing.map(i=>esc(i.label)).join("; ")}</div>`:""}${E.unknown.length?`<div class="small">Verify: ${E.unknown.map(i=>esc(i.label)).join("; ")}</div>`:""}</div>
-  <div class="card small">${esc(def.note)}</div>
+  <div class="card small">${regs(def.note)}</div>
   <details class="card" open><summary>Prerequisites</summary>${items}</details>
   <h3>Endorsements to sign (AC 61-65K)</h3>
   ${def.rules.map((id,i)=>ruleCard(ruleById(id),"",i===0)).join("")}
@@ -3222,7 +3289,7 @@ VIEWS.currency = ()=>{
   const items=currencyItems(p);
   const lab=i=> i.expires ? (i.days<0?`<span class="pill no">Expired ${fd(i.expires)}</span>`:i.days<=30?`<span class="pill warn">${i.days} days · ${fd(i.expires)}</span>`:`<span class="pill ok">Good through ${fd(i.expires)}</span>`) : pill(i.state==="ok"?"ok":"unk", i.state==="ok"?"No expiration":"Unknown, verify");
   return `<h1>Currency and expirations</h1>${pilotPicker()}<p class="small muted">As of ${fd(today())}. Calendar-month items run to the last day of the month; 90-day items count days.</p>
-  ${items.map(i=>`<div class="card"><div class="row"><b class="grow">${esc(i.label)}</b>${lab(i)}</div><div class="reg">${esc(i.reg)} · ${esc(i.base||"")}</div>${i.rule?`<div class="small muted">${esc(i.rule)}</div>`:""}</div>`).join("")}
+  ${items.map(i=>`<div class="card"><div class="row"><b class="grow">${esc(i.label)}</b>${lab(i)}</div><div class="reg">${regs(i.reg)} · ${esc(i.base||"")}</div>${i.rule?`<div class="small muted">${regs(i.rule)}</div>`:""}</div>`).join("")}
   <div class="disclaimer">Dates come from what you entered. Check the logbook and certificate before relying on them.</div>`;
 };
 
@@ -3254,13 +3321,13 @@ VIEWS.guided = (r)=>{
     else if(qn.kind==="multi") body=`<div class="checks">${qn.options.map(o=>`<label class="chk"><input type="checkbox" data-gmulti value="${esc(o.id)}">${esc(o.label)}</label>`).join("")}</div><button class="btn primary" style="margin-top:10px" data-act="gMulti" data-qid="${esc(qn.id)}">Continue</button>`;
     else if(qn.kind==="text") body=`<input class="in" id="gText" placeholder="${esc(qn.placeholder||"")}"><button class="btn primary" style="margin-top:10px" data-act="gText" data-field="${esc(qn.field)}">Continue</button>`;
     else if(qn.kind==="hours"){ const set=LEGACY.hourSets[qn.hoursSet]; const pre=HOURS_PREFILL[qn.hoursSet]||{};
-      body=`<p class="small muted">${esc(qn.help||"")} ${p?"Prefilled from the active profile where available.":""}</p>${set.lines.map(l=>{ const pv=p&&pre[l.id]?H(p,pre[l.id]):null; return `<div class="f" style="margin:6px 0"><label>${esc(l.label)} (${l.required} h)</label><input type="number" inputmode="decimal" step="0.1" min="0" data-gh="${esc(l.id)}" value="${pv??""}"><div class="help">${esc(l.hint)}</div></div>`; }).join("")}
+      body=`<p class="small muted">${esc(qn.help||"")} ${p?"Prefilled from the active profile where available.":""}</p>${set.lines.map(l=>{ const pv=p&&pre[l.id]?H(p,pre[l.id]):null; return `<div class="f" style="margin:6px 0"><label>${esc(l.label)} (${l.required} h)</label><input type="text" inputmode="decimal" placeholder="unknown" data-gh="${esc(l.id)}" value="${pv??""}"><div class="help">${esc(l.hint)}</div></div>`; }).join("")}
       ${set.tasks.map(t=>`<div class="item"><div class="txt">${esc(t.label)}</div><select class="in" style="width:auto" data-gt="${esc(t.id)}"><option value="">?</option><option value="yes">Done</option><option value="no">Not yet</option></select></div>`).join("")}<button class="btn primary" style="margin-top:10px" data-act="gHours">Continue</button>`; }
     return head+`<div class="card"><h2>${esc(qn.prompt)}</h2>${qn.help?`<p class="small muted">${esc(qn.help)}</p>`:""}${body}</div>${n>0?`<button class="btn" data-act="back">‹ Previous question</button>`:""}`;
   }
   if(res.kind==="manual") return head+`<div class="verdict warn"><b>${esc(res.title)}</b><p class="small">${esc(res.detail)}</p></div>${n>0?`<button class="btn" data-act="back">‹ Previous question</button>`:""}`;
   const c=res.checklist;
-  const hours=c.hours?`<details class="card" open><summary>Hours: ${esc(c.hours.regulation)}</summary>${c.hours.lines.map(l=>{const L={...l,have:l.logged,met:l.logged==null?null:l.logged>=l.required}; return `<div class="line"><div class="lab"><span>${esc(l.label)}</span><b>${fmtH(l.logged)} / ${l.required}</b></div>${barHtml(L)}<div class="small">${l.remaining?`<span class="pill no">${fmtH(l.remaining)} h remaining</span>`:pill("ok","Met")}</div></div>`;}).join("")}${c.hours.tasks.map(t=>`<div class="item"><div class="txt">${esc(t.label)}</div>${t.done==="yes"?pill("ok","Done"):pill("no","Not yet")}</div>`).join("")}<p class="small muted">Remaining hours overlap and can't be added together.</p></details>`:"";
+  const hours=c.hours?`<details class="card" open><summary>Hours: ${regs(c.hours.regulation)}</summary>${c.hours.lines.map(l=>{const L={...l,have:l.logged,met:l.logged==null?null:l.logged>=l.required}; return `<div class="line"><div class="lab"><span>${esc(l.label)}</span><b>${fmtH(l.logged)} / ${l.required}</b></div>${barHtml(L)}<div class="small">${l.logged==null?pill("unk","Unknown: not entered"):l.remaining?`<span class="pill no">${fmtH(l.remaining)} h remaining</span>`:pill("ok","Met")}</div></div>`;}).join("")}${c.hours.tasks.map(t=>`<div class="item"><div class="txt">${esc(t.label)}</div>${t.done==="yes"?pill("ok","Done"):t.done==="no"?pill("no","Not yet"):pill("unk","Unknown")}</div>`).join("")}<p class="small muted">Remaining hours overlap and can't be added together.</p></details>`:"";
   return head+`<div class="verdict ${c.manualReview.length?"warn":"ok"}"><b>${esc(c.title)}</b><div class="small">${esc(c.summary)}</div><div class="small">${c.items.length} items${c.manualReview.length?` · ${c.manualReview.length} need manual review`:""}</div></div>
    ${c.manualReview.map(m=>`<div class="card" style="border-left:4px solid var(--warn)"><b>Manual review: ${esc(m.title)}.</b> <span class="small">${esc(m.detail)}</span></div>`).join("")}
    <details class="card"><summary>Training to verify (${c.verify.length})</summary><ul>${c.verify.map(v=>`<li>${esc(v)}</li>`).join("")}</ul></details>
@@ -3273,13 +3340,142 @@ function guidedCommit(newAnswers){ const r=route(); const snaps=state.guided.sna
 /* ---------- about ---------- */
 VIEWS.about = ()=>`<h1>About</h1><div class="card"><p>${esc(DISCLAIMER)}</p><p class="small">Rebuilt from the Endorsement Planner. Original endorsement database (${LEGACY.rules.length} entries), ${LEGACY.scenarios.length} scenarios, and the checklist decision logic are reused unchanged; ${EXTRA_RULES.length} entries and ${EXTRA_SCENARIOS.length} scenarios were added and checked against eCFR (current as of 2026-11-25) and AC 61-65K.</p></div>`;
 
+/* ---------- Quick Scenario: one screen, no profile needed ---------- */
+const QGOALS=[
+ {id:"ppl",label:"Private (PPL ASEL)",cert:"ppl",fields:["certificate","age","test:PAR","hours.total","hours.dual","hours.dualXc","hours.dualNight","hours.dualInstrument","hours.prepRecent","hours.solo","hours.soloXcQual"]},
+ {id:"ir",label:"Instrument (airplane)",cert:"ir",fields:["certificate","ratings","test:IRA","hours.xcQualPic","hours.xcQualPicAirplane","hours.actual","hours.simInst","hours.device","hours.dualInstrumentCfii","hours.instRecent"]},
+ {id:"cpl",label:"Commercial ASEL",cert:"cpl",fields:["certificate","age","instrument","test:CAX","hours.total","hours.pic","hours.xcQualPic","hours.powered","hours.airplane","hours.picAirplane","hours.xcQualPicAirplane","hours.dualAreasCommercial","hours.dualInstrument","hours.dualInstrumentSE","hours.dualComplexTaa","hours.soloOrPdpicSE","hours.nightSoloOrPdpicSE"]},
+ {id:"me",label:"Multiengine add-on",cert:"me",fields:["certificate","ratings","hours.amel"]},
+ {id:"cfi",label:"Initial CFI (ASE)",cert:"cfi",fields:["age","certificate","ratings","instrument","test:FOI","test:FIA","hours.picAsel"]},
+ {id:"cfii",label:"CFII",cert:"cfii",fields:["certificate","instrument","cfiRatings","test:FII","hours.picAirplane"]},
+ {id:"mei",label:"MEI",cert:"mei",fields:["certificate","ratings","instrument","cfiRatings","hours.picAmel"]},
+ {id:"first-solo",label:"First solo",endorse:"first-solo",fields:["age","certificate","citizenship","medicalClass","medicalDate","dob"]},
+ {id:"solo-xc",label:"Solo cross-country",endorse:"solo-xc",fields:["certificate","soloDate"]},
+ {id:"currency",label:"Flight review / currency",fields:["certificate","instrument","dob","medicalClass","medicalDate","lastFlightReview","lastInstCurrency","lastIpc","dayLandingsDate","nightLandingsDate"]}
+];
+const Q_ENDORSE={ppl:"private-pt",ir:"instrument-pt",cpl:"commercial-pt",me:"me-addon",cfi:"cfi-initial",cfii:"cfii",mei:"mei","first-solo":"first-solo","solo-xc":"solo-xc",currency:"flight-review"};
+function qLabel(path){ if(path.startsWith("test:")) return `${path.slice(5)} knowledge test passed (date)`; if(path==="soloDate") return "Date of current solo endorsement (A.6/A.7)"; if(path==="age") return "Age"; for(const s of PROFILE_FORM) for(const f of s.fields) if(f.path===path) return f.label; return path; }
+function qState(){ if(!state.quick||!state.quick.p) state.quick={goal:"cpl",p:newProfile("Quick scenario")}; return state.quick; }
+function qFieldHtml(p,path){
+  if(path.startsWith("test:")){ const code=path.slice(5); const t=(p.tests||[]).find(x=>x.test===code); return `<div class="f"><label>${esc(qLabel(path))}</label><input type="date" data-qtest="${code}" value="${esc(t?t.date:"")}"></div>`; }
+  if(path==="soloDate"){ const e=(p.endorsements||[]).find(x=>x.code==="A.6"); return `<div class="f"><label>${esc(qLabel(path))}</label><input type="date" data-qsolo value="${esc(e?e.date:"")}"></div>`; }
+  for(const s of PROFILE_FORM) for(const f of s.fields) if(f.path===path) return fieldHtml(p,f).replace(/data-bind=/g,"data-qbind=").replace(/data-multi=/g,"data-qmulti=");
+  return "";
+}
+VIEWS.quick = (r)=>{
+  const Q=qState(); if(r.q.g && QGOALS.some(g=>g.id===r.q.g) && r.q.g!==Q.goal){ Q.goal=r.q.g; save(); }
+  const G=QGOALS.find(g=>g.id===Q.goal);
+  return `<div class="row"><h1 class="grow">Quick scenario</h1><button class="btn small" data-act="qClear">Clear facts</button></div>
+  <p class="small muted">No profile needed. Pick a goal, type only the facts you're given. Blank means Unknown, never 0.</p>
+  <div class="chips">${QGOALS.map(g=>`<a class="chip ${g.id===Q.goal?"on":""}" href="#/quick?g=${g.id}">${esc(g.label)}</a>`).join("")}</div>
+  <div class="card"><b>Facts given</b><div class="fields">${G.fields.map(f=>qFieldHtml(Q.p,f)).join("")}</div></div>
+  <div id="qres">${quickResults()}</div>`;
+};
+function reqRow(label, reg, st, extra){ const pillTxt= st==="ok"?"Met": st==="no"?(extra?`Missing (${extra})`:"Missing"):"Unknown"; return `<div class="req"><div class="txt">${esc(label)}<div class="reg">${regs(reg)}</div></div><span class="pill ${ST[st].cls}">${esc(pillTxt)}</span></div>`; }
+function quickResults(){
+  const Q=qState(), G=QGOALS.find(g=>g.id===Q.goal), p=Q.p;
+  let rows="", verify="", strip="";
+  if(G.cert){ const E=evalCert(G.cert,p); const S=eligSummary(E); strip=stripHtml(S);
+    rows=E.lines.map(l=>reqRow(`${l.label}: ${l.have==null?"?":fmtH(l.have)} / ${l.required} h`, l.reg, l.met===true?"ok":l.met===false?"no":"unk", l.met===false?`${fmtH(l.remaining)} h`:"")).join("") + E.prereqs.map(x=>reqRow(x.label,x.reg,x.state)).join("");
+    if(E.C.info) rows=`<p class="small">${regs(E.C.info)}</p>`+rows;
+    verify=E.events.map(e=>`<div class="item"><div class="txt">${esc(e.label)}<div class="reg">${regs(e.reg)}</div></div>${triBtn("events."+e.id,e.state,'data-target="quick"')}</div>`).join("");
+  } else if(G.endorse){ const def=ENDORSE.find(d=>d.id===G.endorse); const E=evalEndorse(def,p);
+    const c={ok:0,no:0,unk:0}; E.items.forEach(i=>c[i.state]++); const nx=E.missing[0]||E.unknown[0];
+    strip=stripHtml({...c,next:nx?`${E.missing.length?"Resolve":"Verify"}: ${nx.label} (${nx.reg}).`:"All prerequisites verified. The endorsement still rests on your proficiency determination."});
+    rows=`<p class="small">${regs(def.note)}</p>`+E.items.filter(i=>i.auto).map(i=>reqRow(i.label,i.reg,i.state)).join("");
+    verify=E.items.filter(i=>!i.auto||i.state==="unk").map(i=>`<div class="item"><div class="txt">${esc(i.label)}${i.judgment?' <span class="pill warn">instructor judgment</span>':""}<div class="reg">${regs(i.reg)}</div></div>${triBtn("checks."+def.id+"."+i.id,i.state,'data-target="quick"')}</div>`).join("");
+  } else { const items=currencyItems(p); const st=i=>i.state==="warn"?"ok":i.state; const c={ok:0,no:0,unk:0}; items.forEach(i=>c[st(i)]++); const nx=items.find(i=>i.state==="no")||items.find(i=>i.state==="unk");
+    strip=stripHtml({...c,next:nx?`${nx.state==="no"?"Restore":"Enter or verify"}: ${nx.label} (${nx.reg}).`:"Everything entered is current."});
+    rows=items.map(i=>reqRow(`${i.label}${i.base?" · "+i.base:""}`, i.reg, st(i), i.expires&&i.state==="no"?`expired ${fd(i.expires)}`:"").replace("</div><span",`${i.expires&&i.state!=="no"?`<div class="small muted">Good through ${fd(i.expires)}</div>`:""}</div><span`)).join("");
+    verify=[["Flight review given in an aircraft the pilot is rated for, 1 hour ground + 1 hour flight","61.56(a), (c)"],["Instrument tasks logged in the category (6 approaches, holding, intercepting and tracking)","61.57(c)"],["Passenger landings in the same category, class, and type (tailwheel: full stop)","61.57(a)-(b)"]].map(([l,rg])=>`<div class="item"><div class="txt">${esc(l)}<div class="reg">${regs(rg)}</div></div></div>`).join("");
+  }
+  const def=ENDORSE.find(d=>d.id===Q_ENDORSE[G.id]); const rules=def?def.rules.slice():[]; if(G.id==="currency") rules.push("A.70","A.71");
+  const ends=rules.map(id=>ruleById(id)).filter(Boolean).map(r=>`<details class="sec"><summary><span class="pill" style="background:#ece5d8">${esc(r.ac||r.id)}</span> ${esc(r.title)}</summary><div class="small"><b>Who signs:</b> ${regs(r.whoCanSign)}</div>${r.sample?`<div class="sample small" style="margin-top:6px">${esc(r.sample)}</div>`:""}<div class="small"><a href="#/library?q=${encodeURIComponent(r.id)}">Open in library</a> · ${regs(r.regulation)}</div></details>`).join("");
+  return `${strip}
+  <div class="card"><b>Requirements</b>${rows||'<p class="small muted">Nothing to compute yet.</p>'}
+   ${G.cert&&evalCert(G.cert,p).lines.length?`<p class="small muted" style="margin-top:8px"><b>Hours overlap.</b> One flight can count on several lines (PIC cross-country is also PIC and total time), so the missing hours on different lines can't be added together.</p>`:""}</div>
+  <div class="card"><b>Requirements to verify</b> <span class="small muted">(hours alone don't prove these)</span>${verify||'<p class="small muted">None.</p>'}</div>
+  <div class="card"><b>Matching endorsements</b>${ends||'<p class="small muted">None.</p>'}</div>
+  <div class="row no-print"><button class="btn primary" data-act="qSave">Save as student</button><span class="small muted">Creates a profile with these facts so you can keep adding to it.</span></div>
+  <div class="disclaimer">${esc(DISCLAIMER)}</div>`;
+}
+function quickRefresh(){ const el=document.getElementById("qres"); if(el) el.innerHTML=quickResults(); }
+
+/* Difficulty tag for every practice scenario. Generated once from the number of decisions,
+   required and conditional rules, experience-math questions and traps; edit any line by hand. */
+const DIFFICULTY={
+ "commercial-heli-to-asel-pc12":"hard",
+ "archer-solo-day-91":"medium",
+ "chandler-tucson-night-xc":"hard",
+ "private-heli-archer-asel":"hard",
+ "student-first-solo-day":"medium",
+ "student-night-pattern":"medium",
+ "first-solo-xc-70":"medium",
+ "class-b-airspace-only":"easy",
+ "class-b-airport-and-airspace":"medium",
+ "tsa-non-us-start":"medium",
+ "us-citizen-before-dual":"easy",
+ "wings-instead-of-review":"easy",
+ "flight-review-due":"easy",
+ "complex-arrow-200":"easy",
+ "high-performance-182":"easy",
+ "high-altitude-pressurized":"easy",
+ "tailwheel-first":"easy",
+ "private-initial-asel":"hard",
+ "private-home-study":"medium",
+ "instrument-airplane-initial":"medium",
+ "commercial-initial-from-private":"hard",
+ "cfi-airplane-initial":"hard",
+ "cfi-foi-teacher-exempt":"hard",
+ "add-class-ases":"medium",
+ "retest-private-practical":"medium",
+ "repeated-xc-40":"medium",
+ "private-helicopter-hours":"hard",
+ "knowledge-test-expired":"medium",
+ "cfi-instrument-addon":"medium",
+ "foreign-private-no-practical":"hard",
+ "foreign-commercial-stays-private":"hard",
+ "foreign-instrument-test-expired":"easy",
+ "foreign-non-icao":"easy",
+ "foreign-already-has-us-certificate":"easy",
+ "foreign-flight-review-and-tsa":"hard",
+ "private-asel-add-amel-seminole":"hard",
+ "mei-add-on-seminole":"hard",
+ "cfii-not-in-the-seminole":"medium",
+ "cfi-firc-keeps-the-month":"medium",
+ "cfi-reinstatement-too-late-for-firc":"easy",
+ "cfi-reinstatement-inside-three-months":"easy",
+ "cfi-cannot-sign-own-review":"medium",
+ "cfi-eight-hour-cap":"easy",
+ "cfi-too-new-to-train-initial-cfi":"easy",
+ "instrument-helicopter-distances":"medium",
+ "instrument-already-held-add-helicopter":"medium",
+ "commercial-helicopter-initial-hours":"hard",
+ "type-rating-only-no-a1":"easy",
+ "nav-expired-90-day-solo":"hard",
+ "nav-returning-pilot":"hard",
+ "nav-heli-to-asel-math":"hard",
+ "nav-xc-not-qualifying":"hard",
+ "nav-cfi-spin-retest":"hard",
+ "nav-cfi-qualifies-195h":"hard",
+ "nav-c180-a36":"hard",
+ "nav-foreign-ir":"hard",
+ "nav-fr-ifr-dates":"hard",
+ "nav-cfi-renewal-2026":"hard"
+};
+const difficultyOf=s=>s.difficulty||DIFFICULTY[s.id]||"medium";
+
 /* ---------- DPE practice: grading by dimension + spaced repetition ---------- */
 const DAY=86400000, BOX_DAYS=[0,1,2,4,8,16];
 function cardOf(id){ return state.practice.cards[id]; }
 function topicMastery(t){ const s=state.practice.topics[t]; return s&&s.attempts?Math.round(s.ema*100):null; }
 function seededShuffle(arr, seed){ let h=0; for(const c of seed) h=(h*31+c.charCodeAt(0))>>>0; const a=[...arr]; for(let i=a.length-1;i>0;i--){ h=(h*1103515245+12345)>>>0; const j=h%(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function pFilter(){ const P=state.practice; if(!P.filter) P.filter={topics:[],diff:[],weakOnly:false}; return P.filter; }
+function weakTopics(){ return TOPICS.filter(t=>{ const m=topicMastery(t); return m!=null && m<70; }); }
+function practicePool(){ const f=pFilter(); let tp=f.topics.length?f.topics:TOPICS; if(f.weakOnly){ const w=weakTopics(); tp=tp.filter(t=>w.includes(t)); }
+  return SCENARIOS.filter(s=>tp.includes(s.topic) && (!f.diff.length || f.diff.includes(difficultyOf(s)))); }
 function pickNext(excludeId){
-  const now=Date.now(); const all=SCENARIOS.filter(s=>s.id!==excludeId);
+  const now=Date.now(); let base=practicePool(); if(!base.length) base=SCENARIOS; const all=base.length>1?base.filter(s=>s.id!==excludeId):base;
   const due=all.filter(s=>cardOf(s.id)&&cardOf(s.id).due<=now);
   const tm=t=>{ const m=topicMastery(t); return m==null?50:m; };
   if(due.length){ due.sort((a,b)=> tm(a.topic)-tm(b.topic) || cardOf(a.id).box-cardOf(b.id).box || cardOf(a.id).due-cardOf(b.id).due); return due[0].id; }
@@ -3288,7 +3484,7 @@ function pickNext(excludeId){
     // weakest topic first, then least-practiced topic
     const cnt=t=>(state.practice.topics[t]||{}).attempts||0;
     unseen.sort((a,b)=> tm(a.topic)-tm(b.topic) || cnt(a.topic)-cnt(b.topic)); const t0=unseen[0].topic; const pool=unseen.filter(s=>s.topic===t0); return pool[Math.floor(Math.random()*pool.length)].id; }
-  const rest=all.slice().sort((a,b)=>cardOf(a.id).due-cardOf(b.id).due); return rest[0]?rest[0].id:SCENARIOS[0].id;
+  if(!all.length) return SCENARIOS[0].id; const rest=all.slice().sort((a,b)=>cardOf(a.id).due-cardOf(b.id).due); return rest[0]?rest[0].id:SCENARIOS[0].id;
 }
 function draft(){ if(!state.practiceDraft||!SC_MAP.has(state.practiceDraft.id)) state.practiceDraft={id:pickNext(),sel:[],dec:{},expl:"",submitted:false,self:null,searchAll:false,q:""}; return state.practiceDraft; }
 function gradeDims(s, d){
@@ -3315,9 +3511,24 @@ function finalizePractice(selfScore){
   state.practice.history.push({id:s.id,t:Date.now(),score:Math.round(score*100)}); state.practice.history=state.practice.history.slice(-300);
   state.practiceDraft={id:pickNext(s.id),sel:[],dec:{},expl:"",submitted:false,self:null,searchAll:false,q:""}; save(true);
 }
+function practiceSetup(){
+  const f=pFilter(), pool=practicePool(), weak=weakTopics();
+  const chip=(act,val,on,label)=>`<button class="chip ${on?"on":""}" data-act="${act}" data-v="${esc(val)}">${label}</button>`;
+  return `<div class="row"><h1 class="grow">Practice set</h1><a class="btn small" href="#/practice/stats">Mastery by topic</a></div>
+  <p class="small muted">Choose what the DPE quizzes you on. Nothing selected means everything.</p>
+  <div class="card"><b>Topics</b> <button class="btn small" data-act="pfAll">All</button> <button class="btn small" data-act="pfNone">Clear</button>
+   <div class="chips" style="margin-top:8px">${TOPICS.map(t=>{ const m=topicMastery(t), n=SCENARIOS.filter(s=>s.topic===t).length; return chip("pfTopic",t,f.topics.includes(t),`${esc(t)} <span class="small muted">${n}${m!=null?` · ${m}%`:""}</span>`); }).join("")}</div></div>
+  <div class="card"><b>Difficulty</b><div class="chips" style="margin-top:8px">${["easy","medium","hard"].map(x=>chip("pfDiff",x,f.diff.includes(x),`${x[0].toUpperCase()+x.slice(1)} <span class="small muted">${SCENARIOS.filter(s=>difficultyOf(s)===x).length}</span>`)).join("")}</div>
+   <p class="small muted">Easy: one or two decisions. Hard: several rules, conditional endorsements, experience math or a trap.</p></div>
+  <div class="card"><label class="chk"><input type="checkbox" data-act="pfWeak" ${f.weakOnly?"checked":""}> Weak topics only <span class="small muted">(mastery under 70%${weak.length?`: ${weak.map(esc).join(", ")}`:"; none yet, practice a few first"})</span></label></div>
+  <div class="row"><button class="btn primary" data-act="pfStart" ${pool.length?"":"disabled"}>Start: ${pool.length} scenario${pool.length===1?"":"s"}</button>${pool.length?"":'<span class="small muted">No scenarios match. Widen the set.</span>'}</div>`;
+}
 VIEWS.practice = (r)=>{
   if(r.parts[1]==="stats") return practiceStats();
+  if(r.parts[1]==="setup") return practiceSetup();
   const d=draft(), s=SC_MAP.get(d.id);
+  const F0=pFilter(), poolN=practicePool().length;
+  const setLine=`<div class="small" style="margin-bottom:6px">Set: ${F0.topics.length?F0.topics.length+" topic"+(F0.topics.length>1?"s":""):"all topics"} · ${F0.diff.length?F0.diff.join(", "):"any difficulty"}${F0.weakOnly?" · weak only":""} (${poolN}) · <a href="#/practice/setup">Change</a></div>`;
   const c=cardOf(s.id);
   const pool = seededShuffle([...s.requiredRuleIds, ...s.conditionalRuleIds.map(x=>x.id), ...s.alreadySatisfiedRuleIds, ...s.distractorRuleIds], s.id);
   let G=null; if(d.submitted) G=gradeDims(s,d);
@@ -3326,8 +3537,8 @@ VIEWS.practice = (r)=>{
   const q=(d.q||"").toLowerCase();
   const searchList = d.searchAll ? RULES.filter(x=>!pool.includes(x.id) && (!q || [x.id,x.title,x.regulation,x.group].join(" ").toLowerCase().includes(q))).slice(0,40) : [];
   const weak=TOPICS.map(t=>[t,topicMastery(t)]).filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1]).slice(0,3);
-  return `<div class="row"><h1 class="grow">DPE practice</h1><a class="btn small" href="#/practice/stats">Mastery by topic</a></div>
-  <div class="small muted" style="margin-bottom:8px">Topic: <b>${esc(s.topic)}</b> · ${c?`seen ${c.attempts}×, box ${c.box}`:"new scenario"}${weak.length?` · weakest: ${weak.map(w=>esc(w[0])+" "+w[1]+"%").join(", ")}`:""}</div>
+  return `<div class="row"><h1 class="grow">DPE practice</h1><a class="btn small" href="#/practice/setup">Choose topics</a><a class="btn small" href="#/practice/stats">Mastery by topic</a></div>
+  ${setLine}<div class="small muted" style="margin-bottom:8px">Topic: <b>${esc(s.topic)}</b> · <span class="pill">${difficultyOf(s)}</span> · ${c?`seen ${c.attempts}×, box ${c.box}`:"new scenario"}${weak.length?` · weakest: ${weak.map(w=>esc(w[0])+" "+w[1]+"%").join(", ")}`:""}</div>
   <div class="card"><h2>${esc(s.title)}</h2><p>${esc(s.prompt)}</p></div>
   ${s.decisions.map((dec,i)=>`<div class="card"><div class="small muted">${esc({regulation:"Regulation",math:"Experience math",signer:"Who signs"}[dec.dim||"regulation"])}</div><b>${esc(dec.prompt)}</b>${dec.options.map(o=>opt(dec,o)).join("")}</div>`).join("")}
   <div class="card"><b>Select every endorsement and regulation that applies</b> <span class="small muted">(only what's required on these facts)</span>
@@ -3338,9 +3549,9 @@ VIEWS.practice = (r)=>{
   ${!d.submitted?`<button class="btn primary" data-act="pSubmit">Check my answer</button> <button class="btn" data-act="pSkip">Skip</button>`:
   `<div class="verdict ${G.dims.every(x=>x.ok)?"ok":"no"}"><b>${G.dims.every(x=>x.ok)?"Objective parts correct":"Not quite"}</b>
     ${G.dims.map(x=>`<div class="small">${x.ok?"✓":"✗"} <b>${esc(x.k)}</b>${x.detail?` · ${esc(x.detail)}`:""}</div>`).join("")}</div>
-   ${s.trap?`<div class="card" style="border-left:4px solid var(--trap)"><b>Trap:</b> ${esc(s.trap.mistake)}<p class="small">${esc(s.trap.correction)}</p></div>`:""}
-   <div class="card"><b>Why</b><p>${esc(s.why)}</p><dl class="kv"><dt>Knowledge test</dt><dd>${esc(s.knowledgeTest)}</dd><dt>Practical test</dt><dd>${esc(s.practicalTest)}</dd><dt>Experience</dt><dd>${esc(s.experience)}</dd><dt>Order</dt><dd>${esc(s.orderNote||"")}</dd></dl>
-    <div class="small"><b>Required:</b> ${s.requiredRuleIds.map(esc).join(", ")}${s.conditionalRuleIds.length?`<br><b>Conditional:</b> ${s.conditionalRuleIds.map(x=>`${esc(x.id)} (${esc(x.when)})`).join("; ")}`:""}${s.alreadySatisfiedRuleIds.length?`<br><b>Already satisfied:</b> ${s.alreadySatisfiedRuleIds.map(esc).join(", ")}`:""}</div></div>
+   ${s.trap?`<div class="card" style="border-left:4px solid var(--trap)"><b>Trap:</b> ${esc(s.trap.mistake)}<p class="small">${regs(s.trap.correction)}</p></div>`:""}
+   <div class="card"><b>Why</b><p>${regs(s.why)}</p><dl class="kv"><dt>Knowledge test</dt><dd>${regs(s.knowledgeTest)}</dd><dt>Practical test</dt><dd>${regs(s.practicalTest)}</dd><dt>Experience</dt><dd>${regs(s.experience)}</dd><dt>Order</dt><dd>${esc(s.orderNote||"")}</dd></dl>
+    <div class="small"><b>Required:</b> ${regs(s.requiredRuleIds.join(", "))}${s.conditionalRuleIds.length?`<br><b>Conditional:</b> ${s.conditionalRuleIds.map(x=>`${esc(x.id)} (${esc(x.when)})`).join("; ")}`:""}${s.alreadySatisfiedRuleIds.length?`<br><b>Already satisfied:</b> ${s.alreadySatisfiedRuleIds.map(esc).join(", ")}`:""}</div></div>
    <details class="card"><summary>Rule details</summary>${s.requiredRuleIds.map(id=>ruleCard(ruleById(id),"",false)).join("")}</details>
    <div class="card"><b>Grade your explanation against the "Why" above</b><div class="row" style="margin-top:8px"><button class="btn" data-act="pSelf" data-v="1">Got it</button><button class="btn" data-act="pSelf" data-v="0.5">Partly</button><button class="btn" data-act="pSelf" data-v="0">Missed it</button></div><p class="small muted">Your rating and the objective parts set the mastery score and when this scenario comes back.</p></div>`}`;
 };
@@ -3370,13 +3581,13 @@ document.addEventListener("click", e=>{
     case "deleteProfile": if(confirm("Delete this profile? Export a backup first if you need it.")){ state.profiles=state.profiles.filter(x=>x.id!==t.dataset.id); state.activeId=state.profiles[0]?state.profiles[0].id:null; save(true); go("#/students"); } break;
     case "exportAll": download(`cfi-navigator-backup-${stamp()}.json`, {app:"CFI Navigator",exported:new Date().toISOString(),profiles:state.profiles,practice:state.practice}); break;
     case "exportOne": { const x=profileById(t.dataset.id); download(`cfi-navigator-${(x.name||"pilot").replace(/\W+/g,"-")}-${stamp()}.json`, {app:"CFI Navigator",exported:new Date().toISOString(),profiles:[x]}); break; }
-    case "tri": { const ap=activeProfile(); if(!ap) break; const cur=getPath(ap,t.dataset.key); const nxt= cur===undefined?true: cur===true?false: undefined; setPath(ap,t.dataset.key,nxt); save(); render(); break; }
+    case "tri": { if(t.dataset.target==="quick"){ const qp=qState().p; const cur=getPath(qp,t.dataset.key); setPath(qp,t.dataset.key, cur===undefined?true: cur===true?false: undefined); save(); quickRefresh(); break; } const ap=activeProfile(); if(!ap) break; const cur=getPath(ap,t.dataset.key); const nxt= cur===undefined?true: cur===true?false: undefined; setPath(ap,t.dataset.key,nxt); save(); render(); break; }
     case "guidedReset": state.guided.snaps=[{}]; save(true); go("#/guided/0"); break;
     case "guidedSeed": { const ap=activeProfile(); const s={part:ap.part==="141"?"141":"61"}; if(ap.citizenship) s.citizenship=ap.citizenship; if(ap.certificate){ s.certificate=ap.certificate; s.ratings=(ap.ratings||[]).filter(x=>["ASEL","AMEL","ASES","AMES","RH","RG"].includes(x)); s.ratingsAnswered=true; } state.guided.snaps=[s]; save(true); go("#/guided/0"); render(); break; }
     case "gAns": { const r=route(); const cur=state.guided.snaps[Math.min(+(r.parts[1]||0),state.guided.snaps.length-1)]||{}; guidedCommit({...cur,[t.dataset.field]:t.dataset.val}); break; }
     case "gMulti": { const r=route(); const cur=state.guided.snaps[Math.min(+(r.parts[1]||0),state.guided.snaps.length-1)]||{}; const vals=[...document.querySelectorAll("[data-gmulti]:checked")].map(x=>x.value); guidedCommit(t.dataset.qid==="ratings"?{...cur,ratings:vals,ratingsAnswered:true}:{...cur,aircraftEndorsements:vals,aircraftEndorsementsAnswered:true}); break; }
     case "gText": { const v=(document.getElementById("gText").value||"").trim(); if(!v) break; const r=route(); const cur=state.guided.snaps[Math.min(+(r.parts[1]||0),state.guided.snaps.length-1)]||{}; guidedCommit({...cur,[t.dataset.field]:v}); break; }
-    case "gHours": { const r=route(); const cur=state.guided.snaps[Math.min(+(r.parts[1]||0),state.guided.snaps.length-1)]||{}; const hours={}, tasks={}; let ok=true; document.querySelectorAll("[data-gh]").forEach(i=>{ const v=parseFloat(i.value); if(isFinite(v)&&v>=0) hours[i.dataset.gh]=v; else ok=false; }); document.querySelectorAll("[data-gt]").forEach(s=>{ if(s.value) tasks[s.dataset.gt]=s.value; else ok=false; }); if(!ok){ toast("Fill every line (use 0 if empty) and answer every task."); break; } guidedCommit({...cur,hours,tasks}); break; }
+    case "gHours": { const r=route(); const cur=state.guided.snaps[Math.min(+(r.parts[1]||0),state.guided.snaps.length-1)]||{}; const hours={__answered:true}, tasks={}; let bad=false; document.querySelectorAll("[data-gh]").forEach(i=>{ const raw=i.value.trim(); if(raw==="") return; const v=parseHours(raw); if(!isFinite(v)){ bad=true; i.classList.add("bad"); } else hours[i.dataset.gh]=v; }); if(bad){ toast("Fix the highlighted values (decimal or h:mm), or leave them blank for Unknown."); break; } document.querySelectorAll("[data-gt]").forEach(s=>{ if(s.value) tasks[s.dataset.gt]=s.value; }); guidedCommit({...cur,hours,tasks}); break; }
     case "pDec": { const d=draft(); d.dec[t.dataset.d]=t.dataset.o; save(); render(); break; }
     case "pRule": { const d=draft(); const id=t.dataset.id; d.sel=d.sel.includes(id)?d.sel.filter(x=>x!==id):[...d.sel,id]; save(); render(); break; }
     case "pSubmit": { const d=draft(), s=SC_MAP.get(d.id); if(s.decisions.some(x=>!d.dec[x.id])){ toast("Answer every question first."); break; } d.submitted=true; save(true); render(); break; }
@@ -3384,6 +3595,15 @@ document.addEventListener("click", e=>{
     case "pSelf": finalizePractice(parseFloat(t.dataset.v)); render(); window.scrollTo(0,0); break;
     case "pReset": if(confirm("Reset all practice progress?")){ state.practice={cards:{},topics:{},history:[]}; state.practiceDraft=null; save(true); render(); } break;
     case "csvApply": applyCsv(); break;
+    case "csvPreview": csvPreview(); break;
+    case "csvBack": csvRenderMap(); break;
+    case "qClear": { const g=qState().goal; state.quick={goal:g,p:newProfile("Quick scenario")}; save(); render(); break; }
+    case "qSave": { const Q=qState(); const name=prompt("Student name", ""); if(name===null) break; const x=JSON.parse(JSON.stringify(Q.p)); x.id=uid(); x.name=name.trim()||"New pilot"; x.createdAt=new Date().toISOString(); x.goal=Q.goal; state.profiles.push(x); state.activeId=x.id; save(true); toast("Saved as student"); go("#/student/"+x.id); break; }
+    case "pfTopic": { const f=pFilter(), v=t.dataset.v; f.topics=f.topics.includes(v)?f.topics.filter(x=>x!==v):[...f.topics,v]; save(); render(); break; }
+    case "pfDiff": { const f=pFilter(), v=t.dataset.v; f.diff=f.diff.includes(v)?f.diff.filter(x=>x!==v):[...f.diff,v]; save(); render(); break; }
+    case "pfAll": pFilter().topics=[...TOPICS]; save(); render(); break;
+    case "pfNone": pFilter().topics=[]; save(); render(); break;
+    case "pfStart": { const pool=practicePool(); const d=state.practiceDraft; if(!d||d.submitted||!pool.some(s=>s.id===d.id)) state.practiceDraft={id:pickNext(),sel:[],dec:{},expl:"",submitted:false,self:null,searchAll:false,q:""}; save(true); go("#/practice"); break; }
     case "addSample": { const x=newProfile("Sample: CFI applicant (demo)"); Object.assign(x,{dob:"1996-07-09",citizenship:"us",certificate:"commercial",ratings:["ASEL"],instrument:["IA"],medicalClass:"2",medicalDate:"2026-03-11",lastFlightReview:"2025-06-18",lastInstCurrency:"2026-07-22",dayLandingsDate:"2026-11-02",nightLandingsDate:"2026-08-15",prepTrainingDate:"2026-11-10",trainingStart:"2023-01-15",hours:{total:286.4,pic:212.5,solo:22.1,dual:96.3,night:14.2,actual:6.1,simInst:41.0,device:12.0,airplane:286.4,powered:286.4,asel:280.9,amel:5.5,picAirplane:212.5,picAsel:212.5,picAmel:0,xcQualPic:72.4,xcQualPicAirplane:72.4,dualInstrumentCfii:38.0}, tests:[{test:"FOI",date:"2026-06-02",score:"90"},{test:"FIA",date:"2026-07-19",score:"85"}], endorsements:[{code:"A.72",mm:"PA-28R-201",date:"2025-02-10"},{code:"A.45",date:"2026-05-28"},{code:"A.46",date:"2026-07-10"}]}); state.profiles.push(x); state.activeId=x.id; save(true); toast("Sample pilot added"); render(); break; }
   }
 });
@@ -3392,6 +3612,9 @@ document.addEventListener("change", e=>{
   if(t.dataset.act==="setActive"){ state.activeId=t.value; save(); const r=route(); if(r.parts[0]==="student") go("#/student/"+t.value); else render(); return; }
   if(t.dataset.act==="importJson"){ importJson(t.files[0]); t.value=""; return; }
   if(t.dataset.act==="importCsv"){ readCsv(t.files[0]); t.value=""; return; }
+  if(t.dataset.act==="pfWeak"){ pFilter().weakOnly=t.checked; save(); render(); return; }
+  if(t.dataset.qmulti){ const path=t.dataset.qmulti; const qp=qState().p; qp[path]=[...document.querySelectorAll(`[data-qmulti="${path}"]:checked`)].map(x=>x.value); save(); quickRefresh(); return; }
+  if(t.dataset.csvcol!==undefined){ csvCheck(); return; }
   if(t.dataset.act==="pSearchAll"){ const d=draft(); d.searchAll=t.checked; save(); render(); return; }
   if(!p) return;
   if(t.dataset.multi){ const path=t.dataset.multi; const vals=[...document.querySelectorAll(`[data-multi="${path}"]:checked`)].map(x=>x.value); if(path==="flags"){ p.flags=Object.fromEntries(vals.map(v=>[v,true])); } else p[path]=vals; save(); return; }
@@ -3402,6 +3625,9 @@ document.addEventListener("input", e=>{
   if(t.dataset.act==="libSearch"){ clearTimeout(window.__ls); window.__ls=setTimeout(()=>{ const r=route(); const h="#/library?q="+encodeURIComponent(t.value)+(r.q.g?"&g="+encodeURIComponent(r.q.g):""); history.replaceState(null,"",h); const st=navStack(); st[st.length-1]=h; sessionStorage.setItem("cfi-nav-stack",JSON.stringify(st)); const pos=t.selectionStart; render(); const n=document.querySelector('[data-act="libSearch"]'); n.focus(); try{n.setSelectionRange(pos,pos);}catch(_){} },200); return; }
   if(t.dataset.act==="pExpl"){ draft().expl=t.value; save(); return; }
   if(t.dataset.act==="pQ"){ draft().q=t.value; clearTimeout(window.__pq); window.__pq=setTimeout(()=>{ save(); const pos=t.selectionStart; render(); const n=document.querySelector('[data-act="pQ"]'); if(n){ n.focus(); try{n.setSelectionRange(pos,pos);}catch(_){} } },250); return; }
+  if(t.dataset.qbind){ const qp=qState().p; let v=t.value; if(t.dataset.type==="number"){ v=v===""?undefined:parseFloat(v); if(v!==undefined && (!isFinite(v)||v<0)) return; } setPath(qp,t.dataset.qbind,v===""?undefined:v); save(); quickRefresh(); return; }
+  if(t.dataset.qtest!==undefined){ const qp=qState().p; qp.tests=(qp.tests||[]).filter(x=>x.test!==t.dataset.qtest); if(t.value) qp.tests.push({test:t.dataset.qtest,date:t.value}); save(); quickRefresh(); return; }
+  if(t.dataset.qsolo!==undefined){ const qp=qState().p; qp.endorsements=(qp.endorsements||[]).filter(x=>x.code!=="A.6"); if(t.value) qp.endorsements.push({code:"A.6",date:t.value}); save(); quickRefresh(); return; }
   if(!p || !t.dataset.bind) return;
   let v=t.value; if(t.dataset.type==="number"){ v=v===""?undefined:parseFloat(v); if(v!==undefined && !isFinite(v)) return; }
   setPath(p,t.dataset.bind,v===""?undefined:v); if(t.dataset.bind==="name"){ const s=document.querySelector('[data-act="setActive"] option[value="'+p.id+'"]'); if(s) s.textContent=v||"Unnamed"; const h=document.querySelector("main h1"); if(h) h.textContent=v||"Pilot"; }
@@ -3414,10 +3640,30 @@ const CSV_GUESS=[[/^(total ?time|totaltime|total|duration)$/i,"hours.total"],[/^
 const CSV_TARGETS=[["","(ignore)"],["hours.total","Total time"],["hours.pic","PIC"],["hours.solo","Solo"],["hours.dual","Dual received"],["hours.night","Night"],["hours.actual","Actual instrument"],["hours.simInst","Simulated instrument"],["hours.device","Sim/FTD/ATD"],["hours.xcAll","Cross-country (any)"],["hours.dualXc","XC training"],["hours.dualNight","Night training"],["hours.dualInstrument","Instrument training"],["hours.nightLandingsFS","Night full-stop landings"],["@date","Date column (sets last flight)"]];
 function parseCsv(text){ const rows=[]; let row=[], f="", q=false; for(let i=0;i<text.length;i++){ const c=text[i]; if(q){ if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; } else if(c==='"') q=true; else if(c===","){ row.push(f); f=""; } else if(c==="\n"||c==="\r"){ if(c==="\r"&&text[i+1]==="\n") i++; row.push(f); rows.push(row); row=[]; f=""; } else f+=c; } if(f||row.length){ row.push(f); rows.push(row); } return rows; }
 let CSV=null;
-function readCsv(file){ if(!file) return; const fr=new FileReader(); fr.onload=()=>{ const rows=parseCsv(fr.result); let hi=rows.findIndex(r=>r.filter(c=>CSV_GUESS.some(([re])=>re.test(c.trim()))).length>=2); if(hi<0) hi=0; const header=rows[hi].map(c=>c.trim()); const data=rows.slice(hi+1).filter(r=>r.length>=Math.min(3,header.length) && r.some(c=>c.trim())); CSV={header,data}; const box=document.getElementById("csvMap");
+/* "1.5", "1,5", "1:30", "0:05" -> hours; "" -> null (blank); anything else -> NaN (bad). */
+function parseHours(raw){ const x=String(raw).trim().replace(",","."); if(x==="") return null; let m=/^(\d+):([0-5]?\d)$/.exec(x); if(m) return +m[1]+(+m[2])/60; if(/^\d*\.?\d+$/.test(x)) return parseFloat(x); return NaN; }
+const CSV_COUNT=new Set(["hours.nightLandingsFS"]);
+function csvColStats(i){ let sum=0,n=0,bad=0,hm=0; const badEx=[]; CSV.data.forEach((r,ri)=>{ const raw=(r[i]||"").trim(); if(!raw) return; const v=parseHours(raw); if(v==null) return; if(!isFinite(v)){ bad++; if(badEx.length<3) badEx.push(`row ${ri+CSV.hi+2}: "${raw.slice(0,12)}"`); return; } if(raw.includes(":")) hm++; sum+=v; n++; }); return {sum:Math.round(sum*100)/100,n,bad,badEx,hm}; }
+function readCsv(file){ if(!file) return; const fr=new FileReader(); fr.onload=()=>{ const rows=parseCsv(fr.result); let hi=rows.findIndex(r=>r.filter(c=>CSV_GUESS.some(([re])=>re.test(c.trim()))).length>=2); if(hi<0) hi=0; const header=rows[hi].map(c=>c.trim()); const data=rows.slice(hi+1).filter(r=>r.length>=Math.min(3,header.length) && r.some(c=>c.trim()));
   const guess=h=>{ if(/^date$/i.test(h)) return "@date"; const g=CSV_GUESS.find(([re])=>re.test(h)); return g?g[1]:""; };
-  box.innerHTML=`<div class="card"><h3>Map logbook columns</h3><p class="small muted">${data.length} rows found (header row ${hi+1}). Numeric columns are summed and replace the matching profile totals. Review every mapping; logbooks differ.</p><table class="t"><thead><tr><th>CSV column</th><th>Sum</th><th>Profile field</th></tr></thead><tbody>${header.map((h,i)=>{ const sum=data.reduce((a,r)=>{ const v=parseFloat((r[i]||"").replace(/[^0-9.\-]/g,"")); return a+(isFinite(v)?v:0); },0); return h?`<tr><td>${esc(h)}</td><td>${fmtH(sum)}</td><td><select data-csvcol="${i}">${CSV_TARGETS.map(([k,l])=>`<option value="${k}" ${guess(h)===k?"selected":""}>${esc(l)}</option>`).join("")}</select></td></tr>`:""; }).join("")}</tbody></table><button class="btn primary" data-act="csvApply" style="margin-top:8px">Apply to profile</button></div>`; box.scrollIntoView({behavior:"smooth"}); }; fr.readAsText(file); }
-function applyCsv(){ const p=curProfile(); if(!p||!CSV) return; let n=0; document.querySelectorAll("[data-csvcol]").forEach(s=>{ if(!s.value) return; const i=+s.dataset.csvcol; if(s.value==="@date"){ const ds=CSV.data.map(r=>pd((r[i]||"").trim().slice(0,10))).filter(Boolean).sort((a,b)=>b-a); if(ds[0]){ const d=ds[0]; p.lastFlight=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; n++; } return; } const sum=CSV.data.reduce((a,r)=>{ const v=parseFloat((r[i]||"").replace(/[^0-9.\-]/g,"")); return a+(isFinite(v)?v:0); },0); setPath(p,s.value,Math.round(sum*10)/10); n++; }); save(true); CSV=null; toast(`Applied ${n} fields`); render(); }
+  CSV={header,data,hi,map:header.map(guess)}; CSV.stats=header.map((h,i)=>csvColStats(i)); csvRenderMap(); document.getElementById("csvMap").scrollIntoView({behavior:"smooth"}); }; fr.readAsText(file); }
+function csvRenderMap(){ const box=document.getElementById("csvMap"); if(!box||!CSV) return; const {header,data}=CSV;
+  box.innerHTML=`<div class="card"><h3>1. Map logbook columns</h3><p class="small muted">${data.length} rows (header on row ${CSV.hi+1}). Times in decimal (1.3) or h:mm (1:18) are both read. Blank cells are skipped. Mapped totals replace the profile's totals after you preview them.</p>
+  <table class="t"><thead><tr><th>CSV column</th><th>Sum</th><th>Unreadable</th><th>Profile field</th></tr></thead><tbody>${header.map((h,i)=>{ if(!h) return ""; const st=CSV.stats[i]; return `<tr${st.bad?' class="bad"':""}><td>${esc(h)}</td><td>${st.n?fmtH(st.sum):"–"}${st.hm?` <span class="small muted">(${st.hm} h:mm)</span>`:""}</td><td>${st.bad?`<b>${st.bad}</b> <span class="small">${esc(st.badEx.join("; "))}</span>`:""}</td><td><select data-csvcol="${i}">${CSV_TARGETS.map(([k,l])=>`<option value="${k}" ${(CSV.map[i]||"")===k?"selected":""}>${esc(l)}</option>`).join("")}</select></td></tr>`; }).join("")}</tbody></table>
+  <div id="csvWarn"></div>
+  <div class="warnbox"><b>Cross-country isn't qualified here.</b> A logbook's cross-country column is whatever was logged. The importer can't tell whether a flight had a landing more than 50 NM straight-line from departure (14 CFR 61.1, paragraph (ii) of the cross-country definition), so it never fills the qualifying cross-country fields. Enter those by hand.</div>
+  <button class="btn primary" data-act="csvPreview" style="margin-top:8px">2. Preview changes</button></div>`;
+  csvCheck(); }
+function csvCheck(){ if(!CSV) return; document.querySelectorAll("[data-csvcol]").forEach(s=>CSV.map[+s.dataset.csvcol]=s.value); const w=[]; const seen={}; CSV.map.forEach((k,i)=>{ if(!k) return; (seen[k] ||= []).push(CSV.header[i]); });
+  Object.entries(seen).filter(([k,v])=>v.length>1).forEach(([k,v])=>w.push(`Duplicate mapping: ${v.map(x=>`"${x}"`).join(" and ")} both map to ${(CSV_TARGETS.find(x=>x[0]===k)||[k,k])[1]}. Pick one; they would overwrite each other.`));
+  CSV.map.forEach((k,i)=>{ if(!k||k==="@date") return; const st=CSV.stats[i]; if(st.bad) w.push(`"${CSV.header[i]}": ${st.bad} value${st.bad>1?"s":""} couldn't be read and will be skipped, so the total may be low.`); if(CSV_COUNT.has(k)&&st.hm) w.push(`"${CSV.header[i]}" is a count, but has h:mm values.`); });
+  const el=document.getElementById("csvWarn"); if(el) el.innerHTML=w.map(x=>`<div class="warnbox">⚠ ${esc(x)}</div>`).join(""); CSV.dup=Object.values(seen).some(v=>v.length>1); return w; }
+function csvPlan(){ const p=curProfile(); const out=[]; CSV.map.forEach((k,i)=>{ if(!k) return; if(k==="@date"){ const ds=CSV.data.map(r=>pd((r[i]||"").trim().slice(0,10))).filter(Boolean).sort((a,b)=>b-a); if(ds[0]){ const d=ds[0]; out.push({path:"lastFlight",label:"Last flight",from:p.lastFlight||"",to:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}); } return; } const st=CSV.stats[i]; if(!st.n) return; out.push({path:k,label:(CSV_TARGETS.find(x=>x[0]===k)||[k,k])[1],from:getPath(p,k),to:CSV_COUNT.has(k)?Math.round(st.sum):Math.round(st.sum*10)/10,bad:st.bad}); }); return out; }
+function csvPreview(){ csvCheck(); if(CSV.dup){ toast("Resolve duplicate mappings first."); return; } const plan=csvPlan(); const box=document.getElementById("csvMap");
+  box.innerHTML=`<div class="card"><h3>3. Preview: nothing has changed yet</h3>${plan.length?`<table class="t"><thead><tr><th>Field</th><th>Now</th><th>After import</th></tr></thead><tbody>${plan.map(x=>`<tr><td>${esc(x.label)}${x.bad?` <span class="pill warn">${x.bad} skipped</span>`:""}</td><td>${x.from==null||x.from===""?"<span class='muted'>unknown</span>":esc(typeof x.from==="number"?fmtH(x.from):x.from)}</td><td><b>${esc(typeof x.to==="number"?fmtH(x.to):x.to)}</b></td></tr>`).join("")}</tbody></table>`:'<p class="small muted">No mapped columns with values.</p>'}
+  <p class="small muted">Fields not listed stay as they are. Qualifying cross-country is not imported (61.1).</p>
+  <div class="row"><button class="btn" data-act="csvBack">Back to mapping</button>${plan.length?'<button class="btn primary" data-act="csvApply">Apply to profile</button>':""}</div></div>`; CSV.plan=plan; }
+function applyCsv(){ const p=curProfile(); if(!p||!CSV||!CSV.plan) return; CSV.plan.forEach(x=>setPath(p,x.path,x.to)); const n=CSV.plan.length; save(true); CSV=null; toast(`Applied ${n} field${n===1?"":"s"}`); render(); }
 
 /* ---------- boot ---------- */
 function afterRender(r){ if(r.parts[0]==="student" && r.parts[1]==="new"){} }
