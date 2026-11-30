@@ -1,0 +1,16 @@
+{
+  "name": "CFI Navigator: Pilot Progression & Endorsement Planner",
+  "short_name": "CFI Navigator",
+  "description": "Study and planning aid: pilot profiles, flight-hour eligibility, zero-to-CFI roadmap, endorsement checks, currency dates, and DPE practice. Instructor judgment and the current regulations govern.",
+  "start_url": "./index.html#/",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f0e6",
+  "theme_color": "#143028",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
