@@ -127,6 +127,18 @@ a.rl.lib{text-decoration:none;margin-left:2px;font-size:.85em}
 .bad{background:var(--trap-bg)}
 .chip.on .muted{color:inherit;opacity:.75}
 
+/* round 3: Scenario Decoder */
+.hero{background:linear-gradient(135deg,var(--green),#24584a);color:#fff;border-radius:18px;padding:22px 22px 16px;margin:0 0 14px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.hero h2{font-size:1.9rem;margin:2px 0 6px;color:#fff}.hero p{margin:0 0 12px;opacity:.92;font-size:1rem;max-width:760px}
+.hero .kicker{text-transform:uppercase;letter-spacing:.08em;font-size:.75rem;opacity:.75}
+.hero .btn.hero-go{background:#f3c969;color:#1b140c;border-color:#f3c969;font-weight:700;font-size:1.05rem;padding:12px 18px;min-height:48px}
+.hero .chip{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.35)}
+.varpanel{border:1px solid var(--line);border-left:4px solid var(--green2);border-radius:10px;padding:8px 10px;margin:8px 0;background:#fff}
+.trapcard{border-left:4px solid var(--trap);background:var(--trap-bg)}
+.card.say{border-left:4px solid var(--green);background:#eef6f1}.card.say ol{margin:4px 0 0;padding-left:22px}.card.say li{margin:4px 0}
+.dxopt{border-left:4px solid var(--unk)}
+button.chip{font:inherit;cursor:pointer;min-height:40px}
+
 </style>
 </head>
 <body>
@@ -3146,13 +3158,16 @@ VIEWS.home = ()=>{
   const p=activeProfile();
   const go_=(href,label,sub,main)=>`<a class="go ${main?"main":""}" href="${href}"><span><b>${label}</b>${sub?`<br><span class="small" style="opacity:.75">${sub}</span>`:""}</span><span>›</span></a>`;
   let active=""; if(p){ const rm=roadmap(p); const due=currencyItems(p).filter(i=>i.state==="no"||i.state==="warn").length; active=`<div class="small" style="margin-top:8px">Active: <b>${esc(p.name)}</b> · ${rm.current?`next: ${esc(rm.current.title)}`:"roadmap complete"}${due?` · <a href="#/currency">${due} date${due>1?"s":""} need attention</a>`:""}</div>`; }
-  return `<div class="paths">
+  return `<section class="hero"><div class="hero-txt"><div class="kicker">Start here</div><h2>🧭 Scenario Decoder</h2><p>Any DPE scenario, decoded in minutes. Fill five core facts, then stack the variables that make it tricky: foreign license, years away, helicopter time, BasicMed, sim credit, expired CFI and more. You get the rules that apply, hours still needed, currency gaps, endorsements, a training plan, DPE traps and a spoken answer, all with eCFR links.</p>
+    <div class="row"><a class="btn hero-go" href="#/decoder">Open the Scenario Decoder ›</a></div>
+    <div class="chips"><span class="small" style="opacity:.8;align-self:center">Quick fill:</span>${Object.entries(DX_PRESETS).map(([k,p])=>`<a class="chip" data-act="dxPreset" data-preset="${k}" href="#/decoder?preset=${k}">${esc(p.label)}</a>`).join("")}</div></div></section>
+  <div class="paths">
    <section class="path"><h2>🧑‍✈️ Solve a pilot scenario</h2><p>Type the facts you have. See what's met, missing, or unknown.</p>
     ${go_("#/quick","Quick scenario","No profile needed",true)}${go_("#/eligibility","Eligibility by certificate","Have vs. required, Part 61 / 141")}${go_("#/endorse","Endorsement checker","Prerequisites, A-number, who signs")}</section>
    <section class="path"><h2>🎓 Study as a CFI candidate</h2><p>Practice DPE-style questions and look things up.</p>
     ${go_("#/practice/setup","DPE practice",`${SCENARIOS.length} scenarios · pick topics and difficulty`,true)}${go_("#/library","Regulation library","A-numbers, 14 CFR sections, keywords")}${go_("#/endorse","Endorsement finder","AC 61-65K text by situation")}</section>
    <section class="path"><h2>📋 Work as an instructor</h2><p>Track students from zero to CFI.</p>
-    ${go_("#/students","My students",`${state.profiles.length} profile${state.profiles.length===1?"":"s"}`,true)}${go_("#/roadmap","Training roadmap","Stage checklists: done and next")}${go_("#/currency","Currency and expirations","Flight review, IPC, medical, solo")}${go_("#/students","Import logbook CSV / backups","Open a student, then Import CSV; export JSON here")}${active}</section>
+    ${go_("#/students","My students",`${state.profiles.length} profile${state.profiles.length===1?"":"s"}`,true)}${go_("#/decoder","Scenario Decoder","Any pilot, any variables: full roadmap")}${go_("#/roadmap","Stage roadmap","Stage checklists: done and next")}${go_("#/currency","Currency and expirations","Flight review, IPC, medical, solo")}${go_("#/students","Import logbook CSV / backups","Open a student, then Import CSV; export JSON here")}${active}</section>
   </div>
   <p class="small muted" style="margin-top:12px">Also: <a href="#/guided">guided step-by-step checklist</a> · <a href="#/about">about</a></p>`;
 };
@@ -3400,6 +3415,481 @@ function quickResults(){
   <div class="disclaimer">${esc(DISCLAIMER)}</div>`;
 }
 function quickRefresh(){ const el=document.getElementById("qres"); if(el) el.innerHTML=quickResults(); }
+
+/* ---------- Scenario Decoder (round 3): mix-and-match components -> roadmap ---------- */
+/* Rules checked against eCFR (current as of 2026-11-25), AC 61-65K, Commercial Pilot ACS (FAA-S-ACS-7B) and
+   Flight Instructor ACS (FAA-S-ACS-25). Items the text does not settle go to "verify". */
+const DX_GOALS=[
+ ["add-asel","Add airplane single-engine land (ASEL)"],["add-amel","Add multiengine land (AMEL)"],["add-ases","Add single-engine sea (ASES)"],["add-rh","Add helicopter (RH)"],
+ ["add-ia","Add instrument-airplane"],["ppl-asel","New private certificate (ASEL)"],["cpl-asel","New commercial certificate (ASEL)"],
+ ["currency","Get current again (flight review, landings, IPC)"],["checkout","Aircraft checkout / rental"],
+ ["cfi-asel","Initial CFI (airplane SE)"],["cfii","Add CFII (airplane)"],["mei","Add MEI"],["cfi-reinstate","Reinstate lapsed CFI privileges"]
+];
+const DX_CERTS=[["","Unknown"],["none","No pilot certificate"],["student","Student pilot"],["sport","Sport pilot"],["recreational","Recreational pilot"],["private","Private pilot"],["commercial","Commercial pilot"],["atp","Airline transport pilot"]];
+const DX_RATINGS=[["ASEL","ASEL"],["AMEL","AMEL"],["ASES","ASES"],["AMES","AMES"],["RH","Helicopter"],["RG","Gyroplane"],["GL","Glider"]];
+const DX_CHIPS=[
+ ["hours","Time by category, PIC, XC"],["training","Training already logged"],["sim","Sim / FTD / ATD time"],["gap","Years away (no exact date)"],
+ ["landings","Passenger / night currency"],["instr","Instrument currency / IPC"],["lower","Lower-level privileges"],["privLevel","Add the rating at private level"],
+ ["foreign","Foreign license"],["foreignTime","Time logged abroad"],["citizen","Not a U.S. citizen (TSA)"],["military","Military pilot"],["english","English proficiency issue"],
+ ["basicmed","BasicMed"],["si","Special issuance medical"],["dui","DUI / drug history"],["lost","Lost certificate"],
+ ["endorse","Endorsements held"],["aircraft","Training aircraft type"],["cfi","Instructor certificate status"],["p141","Part 141 school"]
+];
+const DX_PRESETS={
+ heli:{label:"His scenario: commercial helicopter pilot, 3 years off, wants ASEL",f:{goal:"add-asel",cert:"commercial",ratings:["RH"],instr:[],lastFlight:"2023-11-15",lastFR:"2023-06-10",medClass:"2",medDate:"2023-05-01",age:45,vars:["aircraft"],aircraft:"sep",hours:{}}},
+ heliHours:{label:"Same pilot, with example logbook numbers",f:{goal:"add-asel",cert:"commercial",ratings:["RH"],instr:["IH"],lastFlight:"2023-11-15",lastFR:"2023-06-10",medClass:"2",medDate:"2023-05-01",age:45,vars:["hours","training","aircraft","instr"],aircraft:"taa",lastInst:"2023-10",hours:{total:1200,airplane:0,helicopter:1200,pic:900,picAirplane:0,xcPic:150,xcPicAirplane:0,night:80,instTime:60,dualAreasCom:0,dualInstrument:0,dualInstrumentSE:0,dualComplexTaa:0,soloOrPdpicSE:0,nightSoloOrPdpicSE:0,prepRecent:0}}},
+ foreign20:{label:"Foreign helicopter license, 20 years off, wants ASEL in the U.S.",f:{goal:"add-asel",cert:"none",ratings:[],lastFlight:"2006-08-01",medClass:"none",age:58,vars:["foreign","foreignTime","citizen","english","gap"],foreignLic:"lapsed",foreignRatings:["RH"],foreignLevel:"private",citizenship:"non-us",englishOk:"",gapYears:20,hours:{}}}
+};
+function dxState(){ if(!state.decoder||!state.decoder.f) state.decoder={f:JSON.parse(JSON.stringify(DX_PRESETS.heli.f))}; const f=state.decoder.f; f.hours=f.hours||{}; f.vars=f.vars||[]; ["ratings","instr","lower","flags","cfiRatings","foreignRatings","milRatings"].forEach(k=>{ if(!Array.isArray(f[k])) f[k]=[]; }); return state.decoder; }
+const dxOn=(f,c)=>(f.vars||[]).includes(c);
+const dxH=(f,k)=>num((f.hours||{})[k]);
+function dxSum(f,keys){ const v=keys.map(k=>dxH(f,k)); if(v.every(x=>x==null)) return null; return {v:v.reduce((a,b)=>a+(b||0),0), atLeast:v.some(x=>x==null)}; }
+function dxMonths(d){ if(!d) return null; const t=today(); return (t.getFullYear()-d.getFullYear())*12+(t.getMonth()-d.getMonth()); }
+const DX_RANK={none:0,student:1,sport:1.5,recreational:1.7,private:2,commercial:3,atp:4};
+function dxAgeAtExam(f){ const dob=pd(f.dob), ex=pd(f.medDate); if(dob&&ex){ let a=ex.getFullYear()-dob.getFullYear(); if(ex.getMonth()<dob.getMonth()||(ex.getMonth()===dob.getMonth()&&ex.getDate()<dob.getDate())) a--; return {a,exact:true}; } if(num(f.age)!=null && ex){ const yrs=(today()-ex)/31557600000; return {a:Math.floor(f.age-yrs),exact:false}; } return null; }
+const hv=k=>f=>dxH(f,k)!=null?{v:dxH(f,k)}:null;
+
+/* ---------- hour tables (verified text) ---------- */
+const DX_REQ={
+ cplASEL:{reg:"61.129(a)",title:"Commercial ASEL experience",lines:[
+  ["Total flight time as a pilot (any category; glider time counts)",250,f=>dxH(f,"total")!=null?{v:dxH(f,"total")+(dxOn(f,"sim")?Math.min(dxH(f,"ffsFtd")||0,50):0)}:null,"61.129(a), 61.129(i)(1)(i)","Up to 50 h from an authorized instructor in an FFS/FTD that represents an airplane may count (100 h under a part 142 course). Added only when the Sim chip is on."],
+  ["Powered aircraft (airplane + helicopter + other powered)",100,f=>dxH(f,"powered")!=null?{v:dxH(f,"powered")}:dxSum(f,["airplane","helicopter"]),"61.129(a)(1)","Helicopter time counts here. Glider time does not."],
+  ["of which in airplanes",50,hv("airplane"),"61.129(a)(1)",""],
+  ["PIC, any category",100,hv("pic"),"61.129(a)(2)","Helicopter PIC counts here."],
+  ["PIC in airplanes",50,hv("picAirplane"),"61.129(a)(2)(i)","A pilot not rated in airplanes logs airplane PIC only as sole occupant (61.51(e)(1)(ii)), so solo under the 61.31(d)(2) endorsement. Up to 10 h of PIC duties with an instructor aboard (61.129(a)(4)) may be credited toward (a)(2)."],
+  ["PIC cross-country, any category",50,hv("xcPic"),"61.129(a)(2)(ii)","Qualifying cross-country only (61.1: landing more than 50 NM away)."],
+  ["of which in airplanes",10,hv("xcPicAirplane"),"61.129(a)(2)(ii)",""],
+  ["Training on the 61.127(b)(1) airplane areas",20,hv("dualAreasCom"),"61.129(a)(3)",""],
+  ["Instrument training with a view-limiting device",10,hv("dualInstrument"),"61.129(a)(3)(i)","The text requires only 5 of the 10 in a single-engine airplane. Whether earlier helicopter hood training counts for the other 5: verify with your DPE."],
+  ["of which in a single-engine airplane",5,hv("dualInstrumentSE"),"61.129(a)(3)(i)",""],
+  ["Complex, turbine, or TAA training",10,hv("dualComplexTaa"),"61.129(a)(3)(ii)","A TAA needs a PFD, a GPS moving-map MFD and a 2-axis autopilot integrated with navigation (61.129(j))."],
+  ["Solo, or PIC duties with an instructor aboard, SE airplane",10,hv("soloOrPdpicSE"),"61.129(a)(4)",""],
+  ["Night VFR inside that time",5,hv("nightSoloOrPdpicSE"),"61.129(a)(4)(ii)",""],
+  ["Checkride prep with an instructor, SE airplane, within 2 calendar months",3,hv("prepRecent"),"61.129(a)(3)(v)",""]],
+  events:[["2-hour day cross-country in a SE airplane, more than 100 NM straight-line","61.129(a)(3)(iii)"],["2-hour night cross-country in a SE airplane, more than 100 NM straight-line","61.129(a)(3)(iv)"],["300 NM cross-country, landings at 3 points, one 250 NM straight-line from departure (solo or PDPIC)","61.129(a)(4)(i)"],["10 night takeoffs and landings, each with a pattern, at a towered airport","61.129(a)(4)(ii)"]]},
+ pplASEL:{reg:"61.109(a)",title:"Private ASEL experience",lines:[
+  ["Flight time (total logged)",40,hv("total"),"61.109(a)","The 40 h is 'flight time'. How much non-airplane time a DPE will accept here: verify."],
+  ["Flight training from an instructor in airplanes (61.107(b)(1) areas)",20,hv("dualAirplane"),"61.109(a)",""],
+  ["Solo flight training in airplanes",10,hv("soloAirplane"),"61.109(a)(5)",""],
+  ["Cross-country training, SE airplane",3,hv("dualXc"),"61.109(a)(1)",""],
+  ["Night training, SE airplane",3,hv("dualNight"),"61.109(a)(2)",""],
+  ["Instrument-reference training, SE airplane",3,hv("dualInstrumentSE"),"61.109(a)(3)",""],
+  ["Checkride prep, SE airplane, within 2 calendar months",3,hv("prepRecent"),"61.109(a)(4)",""],
+  ["Solo cross-country, airplane",5,hv("soloXcAirplane"),"61.109(a)(5)(i)",""]],
+  events:[["Night cross-country over 100 NM total distance","61.109(a)(2)(i)"],["10 night takeoffs and full-stop landings, each with a pattern","61.109(a)(2)(ii)"],["Solo cross-country 150 NM total, full-stop landings at 3 points, one segment over 50 NM","61.109(a)(5)(ii)"],["3 solo takeoffs and full-stop landings at a towered airport","61.109(a)(5)(iii)"]]},
+ cplRH:{reg:"61.129(c)",title:"Commercial helicopter experience",lines:[
+  ["Total flight time as a pilot",150,hv("total"),"61.129(c)",""],
+  ["Powered aircraft",100,f=>dxH(f,"powered")!=null?{v:dxH(f,"powered")}:dxSum(f,["airplane","helicopter"]),"61.129(c)(1)","Airplane time counts here."],
+  ["of which in helicopters",50,hv("helicopter"),"61.129(c)(1)",""],
+  ["PIC, any category",100,hv("pic"),"61.129(c)(2)",""],
+  ["PIC in helicopters",35,hv("picHeli"),"61.129(c)(2)(i)",""],
+  ["PIC cross-country in helicopters",10,hv("xcPicHeli"),"61.129(c)(2)(ii)",""],
+  ["Training on the 61.127(b)(3) helicopter areas",20,hv("dualAreasHeli"),"61.129(c)(3)","FAA legal interpretation to McLellan (June 5, 2015): no shortcut; the full 20 hours apply when adding a category."],
+  ["Solo or PIC duties with an instructor aboard, helicopter",10,hv("soloHeli"),"61.129(c)(4)",""],
+  ["Checkride prep in a helicopter within 2 calendar months",3,hv("prepRecent"),"61.129(c)(3)(iv)",""]],
+  events:[["5 h instrument-reference training (aircraft, FFS, FTD or ATD)","61.129(c)(3)(i)"],["2-hour day and 2-hour night cross-country, more than 50 NM straight-line","61.129(c)(3)(ii)"],["Cross-country with landings at 3 points, one segment 50 NM","61.129(c)(4)(i)"],["5 h night VFR with 10 takeoffs and landings","61.129(c)(4)(ii)"]]},
+ pplRH:{reg:"61.109(c)",title:"Private helicopter experience",lines:[
+  ["Flight time (total logged)",40,hv("total"),"61.109(c)",""],
+  ["Flight training in helicopters",20,hv("dualHeli"),"61.109(c)",""],
+  ["Solo in helicopters",10,hv("soloHeli"),"61.109(c)(4)",""],
+  ["Checkride prep in a helicopter within 2 calendar months",3,hv("prepRecent"),"61.109(c)(3)",""]],
+  events:[["3 h cross-country and 3 h night training (night XC over 50 NM, 10 full-stop landings)","61.109(c)(1)"],["Solo XC 100 NM, landings at 3 points, one segment over 25 NM; 3 towered full-stop landings","61.109(c)(4)"]]},
+ ia:{reg:"61.65(d)",title:"Instrument-airplane experience",lines:[
+  ["PIC cross-country (any category)",50,hv("xcPic"),"61.65(d)(1)",""],
+  ["of which in airplanes",10,hv("xcPicAirplane"),"61.65(d)(1)",""],
+  ["Actual or simulated instrument time",40,f=>dxH(f,"instTime")!=null?{v:dxH(f,"instTime")+(dxOn(f,"sim")?Math.min(dxH(f,"atd")||0,20):0)}:null,"61.65(d)(2)","Device limits: 61.65(i) and 61.65(j). The text does not limit the 40 h to airplanes; whether helicopter instrument time counts: verify."],
+  ["of which from an instructor with an instrument-airplane rating",15,hv("instFromCfiiA"),"61.65(d)(2)",""],
+  ["Instrument training in an airplane within 2 calendar months of the test",3,hv("instRecent"),"61.65(d)(2)(i)",""]],
+  events:[["IFR cross-country with an instructor: 250 NM on airways or ATC routing, approach at each airport, three kinds of approaches","61.65(d)(2)(ii)"]]}
+};
+function dxLines(key,f){ return DX_REQ[key].lines.map(([label,need,fn,reg,note])=>{ const h=fn(f); let st="unk", rem=null; if(h){ if(h.v>=need) st="ok"; else if(!h.atLeast){ st="no"; rem=need-h.v; } } return {label,need,have:h?h.v:null,atLeast:h?!!h.atLeast:false,st,rem,reg,note}; }); }
+
+/* ---------- the decoder ---------- */
+function dxDecode(f){
+  const R={title:"",blockers:[],applies:[],hoursKey:null,hours:[],events:[],now:[],ends:[],phases:[],traps:[],say:[],verify:[],options:[],acs:""};
+  const A=(t,reg,st)=>R.applies.push({t,reg,st:st||"rule"});
+  const V=t=>{ if(!R.verify.includes(t)) R.verify.push(t); }, T=t=>{ if(!R.traps.includes(t)) R.traps.push(t); }, S=t=>R.say.push(t);
+  const E=(code,why)=>{ if(!R.ends.some(e=>e.code===code)) R.ends.push({code,why}); };
+  const g=f.goal||"add-asel", cert=f.cert||"", rank=cert?DX_RANK[cert]:null;
+  const ratings=f.ratings||[], lower=dxOn(f,"lower")?(f.lower||[]):[], instr=f.instr||[];
+  const isAir=r=>/^A(S|M)E(L|S)$/.test(r);
+  const foreign=dxOn(f,"foreign"), nonUS=dxOn(f,"citizen")&&f.citizenship!=="us", mil=dxOn(f,"military");
+  const holdsUS=rank!=null&&rank>=1.5;
+  const fl=pd(f.lastFlight), frD=pd(f.lastFR);
+  let gapM=fl?dxMonths(fl):null; if(dxOn(f,"gap")&&num(f.gapYears)!=null) gapM=Math.max(gapM||0,f.gapYears*12);
+  const ac=dxOn(f,"aircraft")?(f.aircraft||""):"";
+  const flags=dxOn(f,"endorse")?(f.flags||[]):[];
+  const addGoal=["add-asel","add-amel","add-ases","add-rh"].includes(g);
+  const target={"add-asel":"ASEL","add-amel":"AMEL","add-ases":"ASES","add-rh":"RH"}[g];
+  const foreignRatings=foreign?(f.foreignRatings||[]):[];
+
+  /* ----- English, 61.15, lost certificate, Part 141 ----- */
+  if(dxOn(f,"english")&&f.englishOk==="no") R.blockers.push("English: every certificate and rating path requires reading, speaking, writing and understanding English (61.103(c), 61.123(b), 61.65(a)(2), 61.183(b), 61.75(b)(5)). If the reason is medical, the FAA may issue the certificate with an operating limitation instead.");
+  else if(dxOn(f,"english")) A("English: read, speak, write and understand English is an eligibility item for every certificate and rating, including a 61.75 certificate.","61.103(c), 61.123(b), 61.75(b)(5)",f.englishOk==="yes"?"ok":"unk");
+  if(dxOn(f,"dui")){ const n=f.mva||"0";
+    if(n!=="0") A("Each motor vehicle action (alcohol/drug driving conviction or license action) must be reported in writing to FAA Security within 60 days.","61.15(c), 61.15(e)", f.mvaReported==="no"?"no":f.mvaReported==="yes"?"ok":"unk");
+    if(n!=="0"&&f.mvaReported==="no") R.blockers.push("An unreported motor vehicle action is grounds for denial of an application for up to 1 year, or suspension or revocation (61.15(f)). Report it now.");
+    if(n==="2") R.blockers.push("Two motor vehicle actions within 3 years from separate incidents are grounds for denial for up to 1 year after the last one (61.15(d)).");
+    if(f.drugConv) R.blockers.push("A drug conviction is grounds for denial for up to 1 year after final conviction (61.15(a)).");
+    V("How the AME handles DUI history on the medical application is a part 67 matter, not computed here."); }
+  if(dxOn(f,"lost")){ A("He must have the pilot certificate in his possession or readily accessible to use its privileges.","61.3(a)(1)","no"); A("Request a replacement online through Airmen Services; a temporary authority document can be carried for up to 60 days.","61.29(a)(2), 61.29(e)(1)"); V("What the DPE needs to see at the practical test when the certificate is lost (temporary authority vs. replacement): confirm with the DPE and IACRA."); }
+  if(dxOn(f,"p141")) V("Part 141: the school's FAA-approved training course outline sets the hours and order, and the appendix minimums differ from Part 61. This roadmap uses Part 61 rules.");
+
+  /* ----- foreign license ----- */
+  let foreignPath=false;
+  if(foreign){
+    if(!holdsUS){
+      foreignPath=true;
+      S("He holds no U.S. certificate, so there are two paths: a U.S. private certificate based on his foreign license under 61.75, then add the new category under 61.63(b); or a stand-alone U.S. private certificate as a student pilot (61.103, 61.109).");
+      S("For 61.75 the FAA must first verify the foreign license; he needs a medical, English, and no other U.S. certificate (61.75(b)). It gives private privileges only (61.75(c)).");
+      R.options.push({t:"Option 1 (main roadmap below): U.S. private certificate based on the foreign license (61.75), then add the new category on it",items:[
+        ["Foreign license at the private level or higher from an ICAO state, with no 'has not met ICAO standards' limitation","61.75(a), 61.75(b)(2)"],
+        ["FAA verification of the foreign license before applying (IACRA or AC Form 8060-71); the verification letter goes with the application","61.75(a)"],
+        ["Holds no U.S. pilot certificate other than a student pilot certificate","61.75(b)(3)"],
+        ["Part 67 medical, or a medical from the country that issued the license","61.75(b)(4)"],["English","61.75(b)(5)"],
+        ["No further showing of proficiency for the foreign ratings; certificate shows the foreign license number and country","61.75(b)"],
+        ["Private privileges only, for the foreign ratings and for any rating added later by U.S. testing","61.75(c)"],
+        ["Must carry the foreign license to use the U.S. certificate; the foreign license's limits also apply","61.75(g), 61.75(e)(3)"],
+        ["Then add the new category at the private level: training, 61.109 experience, endorsement, practical test","61.63(b)"]]});
+      R.options.push({t:"Option 2: stand-alone U.S. private certificate in the new category",items:[
+        ["Trains as a student pilot: student pilot certificate, pre-solo test, solo endorsements renewed every 90 days","61.87(n), A.3, A.4, A.6"],
+        ["Knowledge test required: there is no U.S. rating at the private level to waive it","61.103(e), 61.63(b)(4)"],["Full 61.109 experience for the new category","61.109(a)"],
+        ["Once this U.S. certificate is issued, a later 61.75 certificate is no longer possible","61.75(b)(3)"]]});
+      T("Order matters: 61.75 is only for someone who holds no U.S. certificate other than a student pilot certificate (61.75(b)(3)). Decide before he gets any other U.S. certificate.");
+      T("A 61.75 certificate is private only (61.75(c)). It does not lead to U.S. commercial privileges by itself.");
+      if(f.foreignLic!=="current"){ V("Is the foreign license still valid after the time away? 61.75 requires that he 'holds' it and the foreign authority must verify it. If it lapsed, ask the issuing authority what reinstatement takes, then confirm with the FAA before choosing Option 1."); T("A lapsed or unverifiable foreign license can rule out Option 1 even if the hours are there. Option 2 always remains."); }
+      if(f.foreignLevel==="commercial") V("A foreign commercial license still gives only a U.S. private certificate under 61.75 (61.75(a), (c)). U.S. commercial privileges need U.S. testing; check 61.123 and the FAA's foreign-based commercial process.");
+      V("Whether 61.63(b)(4) waives the knowledge test for a new category added to a 61.75 certificate (rotorcraft held at the private level on that certificate): confirm with the FSDO or DPE before planning on no written.");
+      if(f.foreignInstr) A("Foreign instrument privileges can become a U.S. instrument rating on the 61.75 certificate after the appropriate knowledge test within 24 months.","61.75(d)");
+    } else A("He already holds a U.S. certificate, so a 61.75 certificate is not available (61.75(b)(3)). Work from the U.S. certificate he holds.","61.75(b)(3)");
+  }
+  if(dxOn(f,"foreignTime")){
+    A("Training from an instructor authorized by a foreign ICAO state, given outside the U.S., can be credited toward U.S. requirements.","61.41(a)(2)");
+    A("Those instructors can only endorse that training was given. A U.S. authorized instructor signs the U.S. practical-test endorsements.","61.41(b)");
+    V("Old or foreign logbook time counts only as far as the logbook is a reliable record (61.51). Bring the original logbooks; the DPE decides what is acceptable. Verify foreign logbook format and any translation (61.75(f) covers the license, not logbooks).");
+  }
+  if(nonUS){
+    A("Before any flight training, the provider must establish U.S. citizenship or a TSA Determination of Eligibility.","1552.7(a)", f.tsa==="yes"?"ok":f.tsa==="no"?"no":"unk");
+    A("A non-U.S. citizen is a 'candidate': security threat assessment and Determination of Eligibility from TSA before training (30-day processing for a complete application).","1552.31");
+    A("The provider notifies TSA of each training event and uploads a photo when he arrives.","1552.51");
+    V("Which TSA steps apply to a flight review or refresher flying (recurrent training) versus training for a new rating: check 49 CFR 1552 and the FTSP Portal before the first lesson.");
+    T("Do not use the U.S.-citizen record (A.14) for a non-citizen. He needs the TSA process instead.");
+  } else if(f.citizenship==="us") E("A.14","U.S. citizenship record before flight training (or keep copies of the documents).");
+
+  /* ----- military ----- */
+  if(mil){
+    if(f.milStatus==="removed") R.blockers.push("A pilot removed from flying status for lack of proficiency or disciplinary action involving aircraft operations cannot use 61.73 (61.73(a)).");
+    A("Military path: a commercial certificate in the category/class flown in the military, based on military qualifications.","61.73(a)(1)");
+    A("Needs the military competency knowledge test and records showing a military pilot and instrument check, or 10 hours as a military pilot in that category/class/type.","61.73(b)(2), 61.73(b)(3)");
+    A("Documents: military pilot record, pilot-training graduation, pilot and instrument proficiency check.","61.73(h)");
+    A("Instrument rating on the military basis: Armed Forces instrument check in that category and qualification to fly IFR on Federal airways.","61.73(d)");
+    if(g.startsWith("cfi")||g==="cfii"||g==="mei") A("A military instructor pilot can get a CFI certificate with a knowledge test report (or an existing CFI certificate) and records.","61.73(g)");
+    T("61.73 covers only the category/class flown in the military. A new civilian category still follows 61.63(b) and the full 61.129 experience.");
+    A("A U.S. Armed Forces pilot proficiency check inside the window satisfies the flight review.","61.56(d)(1)");
+    A("Up-to-date military flight-status medical can stand in for a medical only for domestic flights needing no more than third class.","61.23(b)(11)");
+  }
+
+  /* ----- goal logic ----- */
+  let lvl=(rank!=null&&rank>=2)?cert:(foreignPath?"private":null);
+  if(dxOn(f,"privLevel")&&lvl&&lvl!=="private"&&lvl!=="atp"){ lvl="private"; V("Adding the rating at the private level on a commercial certificate (shown as private privileges for that category): confirm the DPE and IACRA will process it that way."); }
+  const atLevel=foreignPath?foreignRatings:(lvl==="private"&&rank>2?ratings.concat(lower):ratings);
+  const ratedAny=ratings.concat(lower,foreignPath?foreignRatings:[]);
+  if(addGoal){
+    const tgtAir=isAir(target);
+    const classAdd=tgtAir?atLevel.some(isAir):atLevel.some(r=>r==="RH"||r==="RG");
+    if(lvl==="atp"){ R.title=`Add ${target} at the ATP level`; V("ATP additional ratings follow 61.157, which this decoder does not compute. Use 61.157 directly."); }
+    else if(!lvl){
+      R.title=`No pilot certificate to add to: earn a private certificate in ${target}`;
+      A("There is no private-or-higher certificate to add a rating to, so this is an initial private certificate.","61.103"); R.hoursKey=target==="RH"?"pplRH":"pplASEL";
+      A("Knowledge test required.","61.103(e)","no"); if(cert==="sport") A("Training from a sport-pilot instructor can count if it covered areas required for both certificates.","61.109(l)");
+      E("A.36","Knowledge-test endorsement"); E("A.1","Practical-test recommendation"); E("A.2","Review of knowledge-test deficiencies"); E("A.37","Private practical test");
+      if(cert!=="sport"&&cert!=="recreational"){ E("A.3","Pre-solo knowledge test"); E("A.4","Pre-solo flight training"); E("A.6","Solo, first 90-day period"); }
+      S(`He holds no private-or-higher certificate, so it's an initial private: 61.103 eligibility, knowledge test, ${DX_REQ[R.hoursKey].reg} experience and a practical test.`);
+    } else {
+      R.title=`Add ${target} to a ${lvl} certificate${foreignPath?" issued under 61.75":""}: additional ${classAdd?"class":"category"} rating`;
+      if(classAdd){
+        A("Additional class rating: instructor endorsement for knowledge and proficiency, then the practical test.","61.63(c)(1), 61.63(c)(2)");
+        A("No minimum training hours for an added class.","61.63(c)(3)","ok");
+        A("No knowledge test: he holds a rating in that category at this certificate level.","61.63(c)(4)","ok");
+        S(`It's an additional class rating at the ${lvl} level, so 61.63(c): an endorsement and a practical test. No minimum hours (61.63(c)(3)) and no knowledge test (61.63(c)(4)).`);
+      } else {
+        A("Additional category rating: complete the training and have the applicable aeronautical experience.","61.63(b)(1)");
+        A("Instructor endorsement for knowledge and proficiency.","61.63(b)(2)"); A("Practical test.","61.63(b)(3)");
+        const kt=atLevel.some(r=>["ASEL","AMEL","ASES","AMES","RH","RG"].includes(r));
+        A(kt?"No knowledge test: he already holds an airplane or rotorcraft rating at this certificate level.":"Knowledge test required: no airplane, rotorcraft, powered-lift, WSC, powered-parachute or airship rating at this level.","61.63(b)(4)",kt?"ok":"no");
+        if(!kt) E("A.2","Review of knowledge-test deficiencies");
+        R.hoursKey=target==="RH"?(lvl==="private"?"pplRH":"cplRH"):(lvl==="private"?"pplASEL":"cplASEL");
+        S(`He's adding a category to his ${lvl} certificate, so 61.63(b) applies.`);
+        S(kt?`No knowledge test under 61.63(b)(4), because he already holds a ${atLevel.some(r=>r==="RH"||r==="RG")?"rotorcraft":"qualifying"} rating at the ${lvl} level.`:"He needs the knowledge test: 61.63(b)(4) waives it only with a qualifying category rating at that level.");
+        S(`He must meet the full ${DX_REQ[R.hoursKey].reg} experience. There is no shortcut for a category add (61.63(b)(1); FAA interpretation to McLellan, 2015).`);
+        T("A category add is not a class add: the 61.63(c)(3) 'no minimum hours' rule does NOT apply. The full 61.109 or 61.129 experience does (61.63(b)(1)).");
+        if(R.hoursKey==="cplASEL"){
+          T("Helicopter time counts toward total time, powered time, PIC and PIC cross-country, but NOT toward the lines that must be in airplanes (61.129(a)(1)-(2)).");
+          T("All of 61.129(a)(3) and (a)(4) must be in airplanes: 20 h training, 10 h hood (5 in a SE airplane), 10 h complex/TAA, the 2-hour day and night cross-countries, the 300 NM trip and the night towered landings.");
+          T("ACS note: an applicant with no airplane single-engine rating is also tested on Forward Slip to a Landing from the Private ACS (Commercial ACS, Additional Rating Task Table note).");
+          S("Helicopter time counts toward the 250 total, 100 powered, 100 PIC and 50 PIC cross-country. He still needs 50 airplane, 50 airplane PIC, 10 airplane PIC cross-country, and all of (a)(3) and (a)(4) in a single-engine airplane.");
+          R.acs="From a commercial helicopter certificate, the Commercial ACS Additional Rating Task Table requires: I (F, G), II (A, B, C, D, F), III (B), IV (A, B, C, D, E, F, M, N), V (A or B, C or D, E), VII (all), VIII (all), IX (A, B, C), XI (A); VI and X none. The examiner may test more.";
+        }
+        if(R.hoursKey==="pplASEL"&&atLevel.some(r=>r==="RH"||r==="RG")) T("Helicopter time counts toward the 40 h flight time at most; the 20 h dual, 10 h solo and each 61.109(a) item must be in airplanes.");
+      }
+      if(target==="AMEL"||target==="AMES"){ A("The instructor needs 5 hours PIC in that make and model of multiengine airplane to give training toward the rating.","61.195(f)"); V("A practical test in a centerline-thrust multiengine airplane, or without demonstrating instrument tasks, can add a limitation: check the ACS for the exact wording."); }
+      if(target==="RH") A("The instructor needs 5 hours PIC in that helicopter make and model to give training toward the rating.","61.195(f)");
+      E("A.78","61.63(b)/(c) endorsement. Name the category/class being added (the printed sample ends in 'type rating').");
+      E("A.1","Training within 2 calendar months; prepared for the practical test (61.39(a)(6)).");
+      if(!classAdd) V("Some DPEs also want an A.39-style statement that the 61.127/61.129 training was received. AC 61-65K lists A.39 for an initial commercial certificate. Ask your DPE.");
+      if(!ratedAny.includes(target)){
+        E("A.76","61.31(d)(2) solo endorsement in that make and model, before he solos the new category/class.");
+        A("To solo before the rating: training for that certificate level and a 61.31(d)(2) solo endorsement. No student-pilot 61.87 endorsements.","61.31(d)(2)");
+        T("Solo for a certificated pilot is 61.31(d)(2) (A.76), not 61.87. The rule has no 90-day limit; write limitations on it.");
+        T("While flying dual in the new category he is not rated in it, so he can't log PIC (61.51(e)(1)(i)). As sole occupant he can (61.51(e)(1)(ii)).");
+        S("Before he solos: training, a 61.31(d)(2) endorsement (A.76), a current flight review (61.56(c)), and at least a third-class medical or BasicMed (61.23).");
+      }
+      if(R.hoursKey==="cplASEL"&&!instr.includes("IA")){ A("Without an instrument-airplane rating, the commercial airplane certificate carries the limitation: no passengers for hire on cross-countries over 50 NM or at night.","61.133(b)(1)","unk"); S("Without an airplane instrument rating he gets the 61.133(b) limitation. An instrument-helicopter rating doesn't remove it; it must be the same category and class."); if(instr.includes("IH")) T("His instrument-helicopter rating does not lift the airplane 61.133(b) limitation (\"same category and class\"). But adding instrument-airplane later needs no second knowledge test (61.65(a)(7))."); }
+    }
+  }
+  else if(g==="add-ia"){
+    R.title="Add instrument-airplane"; R.hoursKey="ia";
+    A(ratedAny.some(isAir)?"Holds a pilot certificate with an airplane rating.":"Needs at least a private certificate with an airplane rating, or to get it at the same time.","61.65(a)(1)",ratedAny.some(isAir)?"ok":"no");
+    const hasIR=instr.length>0; A(hasIR?"No knowledge test: he already holds an instrument rating.":"Instrument knowledge test required.","61.65(a)(7)",hasIR?"ok":"no");
+    if(hasIR) T("A pilot with instrument-helicopter adding instrument-airplane takes no second knowledge test (61.65(a)(7)).");
+    E("A.43","Instrument practical test"); E("A.1","Practical-test recommendation"); if(!hasIR){ E("A.42","Instrument knowledge test"); E("A.2","Knowledge-test deficiencies"); }
+    A("Instrument training toward the rating must come from an instructor with the right instrument rating.","61.195(c)");
+    if(rank===3) A("Passing it removes the commercial 61.133(b) limitation for airplanes.","61.133(b)(1)");
+    S(`Instrument-airplane is 61.65: the 61.65(d) experience, the practical test, and ${hasIR?"no knowledge test under 61.65(a)(7)":"the knowledge test"}.`);
+  }
+  else if(g==="ppl-asel"){
+    R.title="New private pilot certificate, ASEL"; R.hoursKey="pplASEL";
+    A("Age 17, English, knowledge-test endorsement and test, training endorsement, experience, practical test.","61.103");
+    if(cert==="sport"){ A("Training from a sport-pilot-rated instructor can count if it covered areas required for both certificates.","61.109(l)"); T("A driver's license is not enough for private privileges: third-class medical or BasicMed (61.23(a)(3)(i), 61.23(c)).");}
+    if(cert==="recreational"||cert==="sport") A("Still needs the private knowledge test.","61.103(e)","no");
+    E("A.36","Knowledge-test endorsement"); E("A.1","Practical-test recommendation"); E("A.2","Knowledge-test deficiencies"); E("A.37","Private practical test");
+    if(!cert||cert==="none"||cert==="student"){ E("A.3","Pre-solo knowledge test"); E("A.4","Pre-solo flight training"); E("A.6","Solo, first 90 days"); E("A.9","Solo cross-country training"); E("A.10","Each solo cross-country"); }
+    S("Private ASEL: 61.103 eligibility, 61.105 knowledge, 61.107 proficiency, 61.109(a) experience, then A.1, A.2 and A.37 for the test.");
+  }
+  else if(g==="cpl-asel"){
+    R.title="New commercial pilot certificate, ASEL"; R.hoursKey="cplASEL";
+    A("Holds at least a private certificate.","61.123(h)",rank==null?"unk":rank>=2?"ok":"no");
+    A("Commercial knowledge test for an initial commercial certificate.","61.123(c)"); E("A.38","Commercial knowledge test"); E("A.1","Practical-test recommendation"); E("A.2","Knowledge-test deficiencies"); E("A.39","61.127 and 61.129 training; prepared for the test");
+    if(!instr.includes("IA")) A("No instrument-airplane rating: 61.133(b) limitation.","61.133(b)(1)","unk");
+    S("Initial commercial ASEL: 61.123 eligibility, knowledge test, 61.129(a) experience, then A.1, A.2 and A.39.");
+  }
+  else if(g==="currency"){ R.title="Get current again"; S("Currency is 61.56 for the flight review, 61.57 for passengers and instruments, 61.23 for the medical."); E("A.69","Flight review"); E("A.70","WINGS phase instead of a flight review (61.56(e))"); }
+  else if(g==="checkout"){ R.title="Aircraft checkout / rental"; A("No regulation requires a 'checkout'. The FBO and insurer set it. The regulations require the 61.31 endorsements, 61.56 and 61.57 currency, and a medical.","61.31"); S("A checkout is the FBO's and insurer's rule. The regulations are 61.31 endorsements, 61.56, 61.57 and 61.23."); }
+  else if(g==="cfi-asel"){
+    R.title="Initial CFI, airplane single-engine";
+    A("Age 18, English, commercial or ATP with ASEL, and instrument-airplane.","61.183(a), 61.183(b), 61.183(c)",(rank>=3&&ratings.includes("ASEL")&&instr.includes("IA"))?"ok":rank==null?"unk":"no");
+    A("FOI knowledge test unless exempt (CFI or ground instructor holder, 7th-grade-up teacher, college teacher).","61.183(e)"); A("Flight instructor airplane (FIA) knowledge test.","61.183(f)");
+    A("61.187(b) training endorsement, spin training endorsement, practical test.","61.183(g), 61.183(h), 61.183(i)"); A("15 hours PIC in airplane single-engine.","61.183(j)");
+    A("The instructor training him must meet 61.195(h).","61.195(h)");
+    E("A.45","FOI knowledge test"); E("A.46","FIA knowledge test"); E("A.47","61.187(b) training"); E("A.49","Spin training"); E("A.1","Practical-test recommendation");
+    S("Initial CFI-ASE: 61.183 eligibility, FOI and FIA tests, 61.187(b) training, spin endorsement under 61.183(i), 15 hours PIC under 61.183(j), then the practical test. The practical test also counts as a flight review (61.56(d)(2)(i)).");
+  }
+  else if(g==="cfii"||g==="mei"){
+    const cfi=dxOn(f,"cfi")?(f.cfiRatings||[]):[]; const hasCfiA=cfi.some(x=>x==="CFI-ASE"||x==="CFI-AME");
+    R.title=g==="cfii"?"Add CFII (airplane)":"Add MEI (multiengine instructor)";
+    A("Additional instructor rating: meet the 61.183 items for that rating. No FOI test again.","61.191(a), 61.191(b)","ok");
+    if(!dxOn(f,"cfi")) V("Add the 'Instructor certificate status' variable to show which instructor ratings he holds.");
+    if(g==="mei"){
+      A("AMEL on the pilot certificate and an instrument rating or privileges.","61.183(c)",ratings.includes("AMEL")&&instr.includes("IA")?"ok":"unk"); A("15 hours PIC in multiengine airplanes.","61.183(j)");
+      A(hasCfiA?"No knowledge test: he already holds an airplane rating on his instructor certificate. The Flight Instructor ACS (FAA-S-ACS-25) requires one only for an initial CFI or when adding the airplane category.":"No airplane rating on an instructor certificate yet: an airplane instructor knowledge test applies (FIA, or the AFA added-rating test if he holds another instructor certificate).","61.183(f)",hasCfiA?"ok":"unk");
+      A("The instructor training him needs 5 hours PIC in that multiengine make and model.","61.195(f)"); E("A.47","61.187(b) training for MEI"); E("A.1","Practical-test recommendation");
+      S("MEI is an added instructor rating under 61.191: no FOI (61.191(b)); with an airplane instructor rating already held, no knowledge test (Flight Instructor ACS); 15 hours PIC multiengine (61.183(j)); practical test.");
+    } else {
+      A("Instrument-instructor knowledge test (FII, or the AIF added-rating test for a current flight instructor).","61.183(f)"); V("Which instrument-instructor test code applies (FII vs. AIF added rating): check the current FAA Airman Knowledge Testing Matrix.");
+      E("A.48","Instrument instructor practical test"); E("A.1","Practical-test recommendation");
+      S("CFII is an added instructor rating under 61.191: no FOI (61.191(b)), the instrument-instructor knowledge test, A.48 and the practical test.");
+    }
+  }
+  else if(g==="cfi-reinstate"){
+    R.title="Reinstate CFI privileges";
+    const end=pd(f.cfiEnd);
+    if(end&&dxOn(f,"cfi")){ const lastD=new Date(end.getFullYear(),end.getMonth()+1,0); const late=dxMonths(lastD);
+      if(today()<=lastD) A(`Recent-experience period still open through ${fd(lastD)}. Renew with any 61.197(b) item; doing it in the last 3 calendar months keeps the month.`,"61.197(a)(3)","ok");
+      else if(late<=3) A(`Lapsed ${late} calendar month(s): a FIRC, or a flight instructor practical test, reinstates.`,"61.199(a)(1)","no");
+      else { A(`Lapsed more than 3 calendar months (${late}): only a flight instructor practical test reinstates (a rating held, or an added rating).`,"61.199(a)(2)","no"); T("After more than 3 calendar months, a FIRC no longer works (61.199(a)(2))."); }
+    } else A("Add the 'Instructor certificate status' variable and enter the last month of the recent-experience period.","61.197(a)","unk");
+    A("Reinstatement also means filing a completed application with the FAA.","61.199(a)");
+    A("A flight instructor practical test for reinstatement also counts as a flight review.","61.56(d)(2)(iv)");
+    S("CFI recent experience is 61.197. Once lapsed it's 61.199: a FIRC within 3 calendar months, otherwise a flight instructor practical test.");
+  }
+  if(dxOn(f,"cfi")&&g!=="cfi-reinstate"&&f.cfiStatus==="lapsed") T("His instructor privileges are lapsed (61.197(c)). He can still train as a pilot, but cannot give instruction until reinstated under 61.199.");
+
+  /* ----- currency and medical today ----- */
+  const now=R.now;
+  const frOk=frD&&today()<=endOfMonthAfter(frD,24);
+  if(frD) now.push({label:"Flight review",reg:"61.56(c)",st:frOk?"ok":"no",txt:`${frOk?"Good through":"Expired"} ${fd(endOfMonthAfter(frD,24))}`});
+  else if(holdsUS||foreignPath) now.push({label:"Flight review",reg:"61.56(c)",st:foreignPath?"no":"unk",txt:foreignPath?"None under a U.S. certificate yet":"Date unknown"});
+  if(!frOk&&(holdsUS||foreignPath)&&g!=="cfi-reinstate"){
+    T("An expired flight review does not stop training: fly with an authorized instructor acting as PIC. It stops him acting as PIC, including solo (61.56(c)).");
+    if(addGoal&&!ratedAny.includes(target)){
+      T("A flight review must be given in an aircraft he is rated in (61.56(c)(1)). If he is rated only in helicopters, that means a helicopter; airplane lessons alone don't renew it before he solos the airplane.");
+      V("Plan the 61.56(c) gap before the first airplane solo: a flight review in an aircraft he is rated in, or no solo until the practical test (which counts under 61.56(d)(1)). Confirm the plan with your DPE.");
+    }
+    S("His flight review is out, so I act as PIC until it's done. The practical test for the new rating will also count as a flight review (61.56(d)(1)).");
+  }
+  if(addGoal||g==="add-ia"||g==="cpl-asel") T("Passing the practical test for a new rating counts as a flight review (61.56(d)(1)).");
+  if(g==="currency"||g==="checkout") A("Flight review: at least 1 hour ground and 1 hour flight, a Part 91 review and the maneuvers the instructor picks, plus a logbook endorsement.","61.56(a), 61.56(c)(2)");
+  if(dxOn(f,"landings")){ const dl=pd(f.dayLdg), nl=pd(f.nightLdg);
+    now.push(dl?{label:"Day passenger currency (3 takeoffs and landings)",reg:"61.57(a)",st:today()<=addDays(dl,90)?"ok":"no",txt:`Oldest of last 3: ${fd(dl)}; good through ${fd(addDays(dl,90))}`}:{label:"Day passenger currency",reg:"61.57(a)",st:"unk",txt:"Unknown"});
+    now.push(nl?{label:"Night passenger currency (3 full-stop)",reg:"61.57(b)",st:today()<=addDays(nl,90)?"ok":"no",txt:`Good through ${fd(addDays(nl,90))}`}:{label:"Night passenger currency",reg:"61.57(b)",st:"unk",txt:"Unknown"});
+  }
+  if(dxOn(f,"landings")||addGoal) T("Passenger landing currency is per category, class and type (61.57(a)). Helicopter landings do nothing for airplane passengers; tailwheel needs full stops in a tailwheel airplane.");
+  if(dxOn(f,"instr")&&instr.length){ const li=pd(f.lastInst), ip=pd(f.lastIpc); const base=[li,ip].filter(Boolean).sort((a,b)=>b-a)[0];
+    if(base){ const cur=endOfMonthAfter(base,6), grace=endOfMonthAfter(base,12);
+      if(today()<=cur) now.push({label:"Instrument currency",reg:"61.57(c)",st:"ok",txt:`Current through ${fd(cur)}`});
+      else if(today()<=grace) now.push({label:"Instrument currency",reg:"61.57(c)",st:"no",txt:`Lapsed. Until ${fd(grace)} he can regain it with 6 approaches, holding and tracking (safety pilot, instructor or device).`});
+      else { now.push({label:"Instrument currency",reg:"61.57(d)",st:"no",txt:"More than 6 calendar months past the window: IPC required."}); E("A.71","IPC to restore instrument currency"); }
+    } else now.push({label:"Instrument currency",reg:"61.57(c)",st:"unk",txt:"Unknown"});
+    T("Instrument currency is kept in the category flown (61.57(c)(1)). Helicopter approaches keep helicopter IFR privileges only.");
+  }
+  const mc=f.medClass||"";
+  if(mc==="basicmed"||dxOn(f,"basicmed")){
+    const cd=pd(f.bmCourse), ed=pd(f.bmExam);
+    now.push(cd?{label:"BasicMed course (24 calendar months)",reg:"61.23(c)(3)(i)(C)",st:today()<=endOfMonthAfter(cd,24)?"ok":"no",txt:`Through ${fd(endOfMonthAfter(cd,24))}`}:{label:"BasicMed course (24 calendar months)",reg:"61.23(c)(3)(i)(C)",st:"unk",txt:"Unknown"});
+    now.push(ed?{label:"BasicMed physician exam (48 calendar months)",reg:"61.23(c)(3)(i)(D)",st:today()<=endOfMonthAfter(ed,48)?"ok":"no",txt:`Through ${fd(endOfMonthAfter(ed,48))}`}:{label:"BasicMed physician exam (48 calendar months)",reg:"61.23(c)(3)(i)(D)",st:"unk",txt:"Unknown"});
+    now.push({label:"Held a part 67 medical after July 14, 2006",reg:"61.23(c)(3)(i)(B)",st:f.bm2006==="yes"?"ok":f.bm2006==="no"?"no":"unk",txt:f.bm2006==="no"?"Not eligible for BasicMed: needs an FAA medical first":""});
+    A("BasicMed covers private-level PIC, solo and the practical test within the 61.113(i) limits. It never covers commercial privileges, which need a second-class medical.","61.23(a)(3)(iii), 61.113(i), 61.23(a)(2)(ii)");
+    if(lvl==="commercial"||g==="cpl-asel") T("BasicMed gets him through training and the checkride, not paid flying: commercial privileges need a second-class medical (61.23(a)(2)(ii)).");
+  }
+  if(mc&&mc!=="basicmed"&&mc!=="none"&&pd(f.medDate)){
+    const d=pd(f.medDate), ag=dxAgeAtExam(f); const m=ag?(ag.a<40?60:24):null;
+    if(m) now.push({label:`Medical (class ${mc}) for private-level PIC, solo, checkride, CFI as PIC`,reg:"61.23(d)",st:today()<=endOfMonthAfter(d,m)?"ok":"no",txt:`${today()<=endOfMonthAfter(d,m)?"Good through":"Expired"} ${fd(endOfMonthAfter(d,m))}${ag.exact?"":" (age at exam estimated; enter date of birth)"}`});
+    else now.push({label:`Medical (class ${mc})`,reg:"61.23(d)",st:"unk",txt:"Age at exam unknown: enter date of birth or age"});
+    if(mc==="1"||mc==="2") now.push({label:"Medical for commercial privileges",reg:"61.23(d)(2)(i)",st:today()<=endOfMonthAfter(d,12)?"ok":"no",txt:`${today()<=endOfMonthAfter(d,12)?"Good through":"Ended"} ${fd(endOfMonthAfter(d,12))}`});
+  } else if(mc==="none") now.push({label:"Medical",reg:"61.23(a)(3)",st:"no",txt:foreignPath?"None. 61.75 needs a part 67 medical or the issuing country's medical (61.75(b)(4)); solo and the checkride need third class or BasicMed.":"None. Needed before solo/PIC and for the practical test (third class or BasicMed)."});
+  else if(mc!=="basicmed") now.push({label:"Medical",reg:"61.23",st:"unk",txt:"Unknown"});
+  if(lvl==="commercial"&&mc==="3") T("Third class covers solo and the checkride, but not using the commercial privileges afterward (61.23(a)(2)(ii)).");
+  if(dxOn(f,"si")){ A("Special issuance (Authorization or SODA) is valid for the period and conditions in the FAA letter.","67.401(a), 67.401(b)","unk"); V("Check the Authorization's own expiration and conditions separately from the medical date; they can end sooner."); A("BasicMed stays possible if the most recent special issuance was not withdrawn.","61.23(c)(3)(iii)"); }
+  if(g!=="cfi-reinstate") A("Medical: for dual with an instructor acting as PIC, 61.23 lists none for the trainee. Solo/PIC: at least third class or BasicMed. Practical test: third class or BasicMed.","61.23(a)(3)(i), 61.23(a)(3)(iii)");
+  if(!mc||mc==="none") V("Trainee medical on dual-only lessons: no 61.23 paragraph names it; the instructor is PIC. Get the medical or BasicMed before the first solo anyway.");
+
+  /* ----- aircraft ----- */
+  const ACN={sep:"fixed-gear single-engine airplane",taa:"technically advanced airplane",complex:"complex airplane",hp:"high-performance airplane",tailwheel:"tailwheel airplane",pressurized:"pressurized airplane (above 25,000 ft MSL)",multi:"multiengine airplane",heli:"helicopter"};
+  if(ac){
+    const need=(flag,code,reg,txt)=>{ if(!flags.includes(flag)){ E(code,txt); A(`To act as PIC (including solo) in a ${ACN[ac]}: ${txt}. Dual with the instructor as PIC needs none first.`,reg,"no"); } else A(`Holds the one-time ${txt.toLowerCase()}.`,reg,"ok"); };
+    if(ac==="complex") need("complex","A.72","61.31(e)","Complex airplane endorsement");
+    if(ac==="hp") need("hp","A.73","61.31(f)","High-performance endorsement");
+    if(ac==="tailwheel") need("tailwheel","A.75","61.31(i)","Tailwheel endorsement");
+    if(ac==="pressurized") need("highAlt","A.74","61.31(g)","High-altitude endorsement");
+    if(ac==="taa"){ A("TAA time counts toward the 10 h complex/turbine/TAA training only if the airplane has a PFD, a GPS moving-map MFD and a 2-axis autopilot integrated with navigation.","61.129(j)"); V("Confirm this airplane's autopilot is 2-axis and integrated with the navigation system (61.129(j)(3)). Not every G1000 PA-28 has one."); }
+    if(ac==="sep"&&R.hoursKey==="cplASEL") T("A fixed-gear, non-TAA trainer can't give the 10 h complex/turbine/TAA training (61.129(a)(3)(ii)). Plan a second airplane for that block.");
+  }
+  if(dxOn(f,"sim")){ A("FFS/FTD time with an authorized instructor: up to 50 h toward commercial airplane total time (100 h in a part 142 course).","61.129(i)"); A("Instrument rating: device credit limits for the 40 h.","61.65(i), 61.65(j)"); A("Private: up to 2.5 h of FFS/FTD training toward the training time.","61.109(k)(1)"); }
+  A("The instructor must hold the category and class on the instructor certificate to give the training.","61.195(b)");
+
+  if(R.hoursKey){ R.hours=dxLines(R.hoursKey,f); R.events=DX_REQ[R.hoursKey].events; }
+  const ORD=["A.14","A.3","A.4","A.6","A.9","A.10","A.76","A.72","A.73","A.74","A.75","A.36","A.38","A.42","A.45","A.46","A.2","A.39","A.43","A.47","A.48","A.49","A.37","A.78","A.1","A.69","A.70","A.71"];
+  R.ends.sort((a,b)=>(ORD.indexOf(a.code)+100)%200-(ORD.indexOf(b.code)+100)%200);
+
+  /* ----- training plan ----- */
+  const P=(t,items)=>R.phases.push({t,items:items.filter(Boolean)});
+  P("1. Paperwork and eligibility",["Certificate in hand (or 61.29 temporary authority), photo ID, logbooks"+(dxOn(f,"foreignTime")?", original foreign logbooks":""), nonUS?"TSA Determination of Eligibility and FTSP notifications before any flight training (1552.31, 1552.51)":"Citizenship record (A.14) or document copies (1552.7(a))", foreignPath?"FAA foreign-license verification letter, then the 61.75 application (61.75(a))":null, "Medical plan: third class or BasicMed before solo (61.23)", dxOn(f,"english")?"English standard checked early (61.103(c))":null, "Pick the path and the DPE early"]);
+  if(gapM==null||gapM>=12) P(`2. Rust removal${gapM!=null?` (${Math.round(gapM/12*10)/10} years away)`:" (time away unknown)"}`,["Ground refresher: current Part 91, airspace, weather products, the training airplane's POH","Dual with the instructor as PIC until proficient. No minimum hours; instructor judgment", gapM!=null&&gapM>=120?"Long gap: start with a full flight-review-level ground and flight session (61.56(a)), then the new-rating syllabus":"Combine with a flight review where he is rated in the aircraft (61.56(h))"]);
+  if(addGoal&&target==="ASEL"&&ratedAny.some(r=>r==="RH"||r==="RG")) P("3. Helicopter-to-airplane transfer (teaching notes)",["Rudder: adverse yaw and coordination; no anti-torque pedal habits","Pitch for airspeed, power for altitude; trim; no collective","Stalls and spin awareness: new for a helicopter pilot","Engine failure means best glide to a field, not an autorotation","Landing: flare onto the mains, no hover; crosswind with aileron into the wind","Ground handling: nosewheel steering, brakes, run-up, mixture"]);
+  if(R.ends.some(e=>e.code==="A.76")) P("4. First solo in the new category",["Pre-solo standard as you would hold a student to, then A.76 with limitations (61.31(d)(2))","Flight review current and medical in hand before the solo (61.56(c), 61.23)"]);
+  if(R.hoursKey==="cplASEL") P("5. Build the 61.129(a) experience",["Airplane PIC (solo) toward 50 h and 10 h PIC cross-country","2-hour day and night cross-countries (more than 100 NM) with an instructor","300 NM trip with a 250 NM leg, and 5 h night with 10 towered landings (solo or PDPIC)","10 h complex/TAA and 10 h hood (5 in a SE airplane)"]);
+  if(R.hoursKey==="cplASEL") P("6. Commercial maneuvers",["Steep turns, steep spiral, chandelles, lazy eights, eights on pylons (ACS Area V)","Power-off 180 accuracy landing (IV.M) and forward slip to a landing (Private ACS note)","Slow flight and stalls (VII), high-altitude operations (VIII), emergencies (IX)"]);
+  if(R.hoursKey==="pplASEL") P("5. Private experience",["Cross-country, night and instrument-reference training in a SE airplane (61.109(a)(1)-(3))","Solo time and the 150 NM solo cross-country (61.109(a)(5))"]);
+  P("Final. Checkride prep",[R.hoursKey&&!R.hoursKey.startsWith("ia")?`3 h prep with the instructor within 2 calendar months (${DX_REQ[R.hoursKey].reg})`:"Training within 2 calendar months before the month of the test (61.39(a)(6))","Sign the endorsements below, IACRA 8710-1, mock oral from the ACS"]);
+
+  const testEnds=R.ends.filter(e=>!["A.3","A.4","A.6","A.9","A.10","A.14","A.76","A.72","A.73","A.74","A.75","A.69","A.70","A.71"].includes(e.code)).map(e=>e.code);
+  if(testEnds.length) S(`For the practical test I sign ${testEnds.join(", ")}${R.ends.some(e=>e.code==="A.76")?", after A.76 earlier for solo":""}.`);
+  if(R.blockers.length) R.say.unshift("First, a blocker: "+R.blockers[0]);
+  return R;
+}
+
+/* ---------- view ---------- */
+function dxField(f,path,label,type="number",opts){
+  const v=path.split(".").reduce((a,k)=>a==null?undefined:a[k],f); const id="dx_"+path.replace(/\W/g,"_");
+  if(type==="select") return `<div class="f"><label for="${id}">${esc(label)}</label><select id="${id}" data-dx="${path}">${opts.map(([k,l])=>`<option value="${esc(k)}" ${String(v??"")===k?"selected":""}>${esc(l)}</option>`).join("")}</select></div>`;
+  if(type==="multi"){ const arr=Array.isArray(v)?v:[]; return `<div class="f" style="grid-column:1/-1"><label>${esc(label)}</label><div class="checks">${opts.map(([k,l])=>`<label class="chk"><input type="checkbox" data-dxm="${path}" value="${esc(k)}" ${arr.includes(k)?"checked":""}>${esc(l)}</label>`).join("")}</div></div>`; }
+  if(type==="check") return `<div class="f"><label class="chk"><input type="checkbox" data-dxc="${path}" ${v?"checked":""}> ${esc(label)}</label></div>`;
+  return `<div class="f"><label for="${id}">${esc(label)}</label><input id="${id}" type="${type}" ${type==="number"?'inputmode="decimal" step="0.1" min="0" placeholder="unknown"':""} data-dx="${path}" data-type="${type}" value="${esc(v??"")}"></div>`;
+}
+const DX_YN=[["","Unknown"],["yes","Yes"],["no","No"]];
+function dxPanel(c,f){
+  const F=(p,l,t,o)=>dxField(f,p,l,t,o), note=t=>`<p class="small muted" style="grid-column:1/-1;margin:0">${esc(t)}</p>`;
+  switch(c){
+    case "hours": return [F("hours.powered","Powered aircraft (if logged)"),F("hours.airplane","Airplane (all)"),F("hours.helicopter","Helicopter"),F("hours.glider","Glider"),F("hours.pic","PIC, any category"),F("hours.picAirplane","PIC in airplanes"),F("hours.picHeli","PIC in helicopters"),F("hours.xcPic","Qualifying PIC cross-country, any"),F("hours.xcPicAirplane","PIC cross-country, airplanes"),F("hours.xcPicHeli","PIC cross-country, helicopters"),F("hours.night","Night"),F("hours.instTime","Actual + simulated instrument")].join("");
+    case "training": return [F("hours.dualAirplane","Dual received in airplanes"),F("hours.soloAirplane","Solo in airplanes"),F("hours.soloXcAirplane","Solo cross-country, airplanes"),F("hours.dualXc","Cross-country training (SE airplane)"),F("hours.dualNight","Night training (SE airplane)"),F("hours.dualAreasCom","Training on 61.127(b)(1) areas"),F("hours.dualInstrument","Hood training, any aircraft"),F("hours.dualInstrumentSE","Hood training in a SE airplane"),F("hours.instFromCfiiA","Instrument time from a CFII-airplane"),F("hours.instRecent","Instrument training, last 2 cal. months"),F("hours.dualComplexTaa","Complex / turbine / TAA training"),F("hours.soloOrPdpicSE","Solo or PDPIC, SE airplane"),F("hours.nightSoloOrPdpicSE","Night solo or PDPIC, SE airplane"),F("hours.prepRecent","Checkride prep, last 2 cal. months"),F("hours.dualHeli","Dual in helicopters"),F("hours.dualAreasHeli","Training on 61.127(b)(3) areas"),F("hours.soloHeli","Solo / PDPIC in helicopters")].join("");
+    case "sim": return [F("hours.ffsFtd","FFS / FTD time with an instructor"),F("hours.atd","ATD time")].join("");
+    case "gap": return F("gapYears","Years since last flight");
+    case "landings": return [F("dayLdg","Oldest of last 3 day landings (training class)","date"),F("nightLdg","Oldest of last 3 night full-stop landings","date")].join("");
+    case "instr": return [F("lastInst","Month the 6 approaches, holding, tracking were last met","month"),F("lastIpc","Last IPC","date")].join("");
+    case "lower": return F("lower","Ratings held only at the private level","multi",DX_RATINGS);
+    case "privLevel": return note("Adds the new category at the private level (61.109 experience) instead of the certificate's level.");
+    case "foreign": return [F("foreignLic","Foreign license status","select",[["","Unknown"],["current","Valid / current"],["lapsed","Lapsed or not sure"]]),F("foreignLevel","Foreign license level","select",[["","Unknown"],["private","Private"],["commercial","Commercial or higher"]]),F("foreignRatings","Categories on the foreign license","multi",DX_RATINGS),F("foreignInstr","Foreign license has instrument privileges","check")].join("");
+    case "foreignTime": return note("Some of his time was logged abroad or with a foreign instructor. Enter it in the hours fields.");
+    case "citizen": return [F("citizenship","Citizenship","select",[["","Unknown"],["us","U.S. citizen or national"],["non-us","Not a U.S. citizen"]]),F("tsa","TSA Determination of Eligibility received","select",DX_YN)].join("");
+    case "military": return [F("milStatus","Military status","select",[["","Unknown"],["current","Current U.S. military pilot"],["former","Former U.S. military pilot"],["removed","Removed for proficiency or discipline"]]),F("milRatings","Category flown in the military","multi",DX_RATINGS)].join("");
+    case "english": return F("englishOk","Meets the English standard","select",DX_YN);
+    case "basicmed": return [F("bmCourse","BasicMed course completed","date"),F("bmExam","BasicMed physician exam","date"),F("bm2006","Held an FAA medical after July 14, 2006","select",DX_YN)].join("");
+    case "si": return note("Holds a special issuance Authorization or SODA.");
+    case "dui": return [F("mva","DUI-type motor vehicle actions, last 3 years","select",[["0","None"],["1","One"],["2","Two or more"]]),F("mvaReported","Reported to FAA within 60 days","select",DX_YN),F("drugConv","Drug conviction","check")].join("");
+    case "lost": return note("Pilot certificate lost or destroyed.");
+    case "endorse": return F("flags","Endorsements held","multi",[["complex","Complex"],["hp","High performance"],["tailwheel","Tailwheel"],["highAlt","High altitude"]]);
+    case "aircraft": return F("aircraft","Training aircraft","select",[["","Unknown"],["sep","Fixed-gear SE (C172, PA-28-181)"],["taa","TAA (G1000 with integrated autopilot)"],["complex","Complex"],["hp","High performance (>200 hp)"],["tailwheel","Tailwheel"],["pressurized","Pressurized / high altitude"],["multi","Multiengine"],["heli","Helicopter"]]);
+    case "cfi": return [F("cfiStatus","Instructor privileges","select",[["","Unknown"],["active","Active"],["lapsed","Lapsed"]]),F("cfiRatings","Instructor ratings","multi",[["CFI-ASE","CFI-ASE"],["CFI-AME","MEI"],["CFII-A","CFII"],["CFI-H","CFI-H"]]),F("cfiEnd","Last month of recent-experience period","month")].join("");
+    case "p141": return note("Training at a Part 141 school.");
+  }
+  return "";
+}
+VIEWS.decoder=(r)=>{
+  const Q=dxState(); if(r.q.preset&&DX_PRESETS[r.q.preset]){ Q.f=JSON.parse(JSON.stringify(DX_PRESETS[r.q.preset].f)); save(true); history.replaceState(null,"","#/decoder"); const st=navStack(); st[st.length-1]="#/decoder"; sessionStorage.setItem("cfi-nav-stack",JSON.stringify(st)); }
+  if(r.q.g&&DX_GOALS.some(x=>x[0]===r.q.g)&&Q.f.goal!==r.q.g){ Q.f.goal=r.q.g; save(); }
+  const f=dxState().f;
+  const chips=DX_CHIPS.map(([k,l])=>`<button class="chip ${dxOn(f,k)?"on":""}" data-act="dxChip" data-chip="${k}" aria-pressed="${dxOn(f,k)}">${dxOn(f,k)?"✓":"＋"} ${esc(l)}</button>`).join("");
+  const panels=(f.vars||[]).map(c=>{ const lab=(DX_CHIPS.find(x=>x[0]===c)||[c,c])[1]; return `<div class="varpanel"><div class="row"><b class="grow small">${esc(lab)}</b><button class="btn small" data-act="dxChip" data-chip="${c}">Remove</button></div><div class="fields">${dxPanel(c,f)}</div></div>`; }).join("");
+  return `<div class="row"><h1 class="grow">Scenario Decoder</h1><button class="btn small" data-act="dxClear">Clear</button></div>
+  <p class="small muted">Fill the short core form, then add only the variables the scenario has. Blank means Unknown, never 0. The roadmap updates as you type.</p>
+  <div class="chips"><span class="small muted" style="align-self:center">Quick fill:</span>${Object.entries(DX_PRESETS).map(([k,p])=>`<a class="chip" data-act="dxPreset" data-preset="${k}" href="#/decoder?preset=${k}">${esc(p.label)}</a>`).join("")}</div>
+  <div class="card"><b>Core facts</b><div class="fields">
+   ${dxField(f,"goal","Goal","select",DX_GOALS)}${dxField(f,"cert","Certificate held","select",DX_CERTS)}
+   ${dxField(f,"ratings","Category / class on that certificate","multi",DX_RATINGS)}
+   ${dxField(f,"instr","Instrument rating","multi",[["IA","Instrument airplane"],["IH","Instrument helicopter"]])}
+   ${dxField(f,"lastFlight","Last flight","date")}${dxField(f,"lastFR","Last flight review","date")}
+   ${dxField(f,"medClass","Medical","select",[["","Unknown"],["1","First class"],["2","Second class"],["3","Third class"],["basicmed","BasicMed"],["none","None"]])}
+   ${dxField(f,"medDate","Medical exam date","date")}${dxField(f,"dob","Date of birth","date")}${dxField(f,"age","Age (if no DOB)")}
+   ${dxField(f,"hours.total","Total flight time")}
+  </div></div>
+  <div class="card"><b>Add a variable</b> <span class="small muted">Tap to stack any combination. Each one changes the roadmap and shows its rule.</span><div class="chips">${chips}</div>${panels}</div>
+  <div id="dxres">${dxResults()}</div>`;
+};
+function dxResults(){
+  const f=dxState().f; let R; try{ R=dxDecode(f); }catch(e){ console.error(e); return `<div class="card no">Decoder error: ${esc(e.message)}</div>`; }
+  const st=s=>s==="rule"?`<span class="pill" style="background:#ece5d8">Rule</span>`:`<span class="pill ${s}">${s==="ok"?"Met":s==="no"?"Missing":"Unknown"}</span>`;
+  const cnt={ok:0,no:0,unk:0}; [...R.hours.map(h=>h.st),...R.now.map(n=>n.st),...R.applies.filter(a=>a.st!=="rule").map(a=>a.st)].forEach(s=>cnt[s]++);
+  const short=R.hours.filter(h=>h.st==="no").sort((a,b)=>b.rem-a.rem)[0], badNow=R.now.find(n=>n.st==="no");
+  const next=R.blockers[0]||(badNow?`Fix first: ${badNow.label} (${badNow.reg}).`:short?`Biggest hour gap: ${fmtH(short.rem)} h of "${short.label}" (${short.reg}).`:"Fill in the Unknowns, starting with the hours that must be in the new category.");
+  const hours=R.hours.length?`<div class="card"><h3>${esc(DX_REQ[R.hoursKey].title)} (${regs(DX_REQ[R.hoursKey].reg)}): need vs. have</h3>${R.hours.map(h=>`<div class="req"><div class="txt small">${esc(h.label)}: <b>${h.have==null?"?":(h.atLeast?"at least ":"")+fmtH(h.have)} / ${h.need} h</b><div class="reg">${regs(h.reg)}${h.note?" · "+regs(h.note):""}</div></div><span class="pill ${h.st}">${h.st==="ok"?"Met":h.st==="no"?`Short ${fmtH(h.rem)} h`:"Unknown"}</span></div>`).join("")}
+    <p class="small muted"><b>Hours overlap.</b> One flight can count on several lines, so the shortfalls don't add up.</p>
+    <b class="small">Specific flights to find in the logbook</b><ul class="small">${R.events.map(([t,rg])=>`<li>${esc(t)} <span class="reg">${regs(rg)}</span></li>`).join("")}</ul>${R.acs?`<p class="small"><b>Practical test scope:</b> ${esc(R.acs)}</p>`:""}</div>`:"";
+  const ends=R.ends.map(e=>{ const r=ruleById(e.code); return `<details class="sec"><summary><span class="pill" style="background:#ece5d8">${esc(e.code)}</span> ${esc(r?r.title:"")} <span class="small muted">· ${regs(e.why)}</span></summary>${r?`<div class="small"><b>Who signs:</b> ${regs(r.whoCanSign)}</div>${r.sample?`<div class="sample small">${esc(r.sample)}</div>`:""}<div class="small">${regs(r.regulation)} · <a href="#/library?q=${encodeURIComponent(e.code)}">library</a></div>`:""}</details>`; }).join("");
+  const nv=(f.vars||[]).length;
+  return `${stripHtml({...cnt,next})}
+  <div class="verdict ${R.blockers.length?"no":"warn"}" id="dxTitle"><b>${esc(R.title||"Pick a goal")}</b><div class="small">Built from the core facts plus ${nv} added variable${nv===1?"":"s"}.</div></div>
+  ${R.blockers.map(b=>`<div class="card trapcard"><b>Blocker:</b> ${regs(b)}</div>`).join("")}
+  <div class="card say" id="dxSay"><h3>🗣 Say it to the DPE</h3><ol>${R.say.map(s=>`<li>${regs(s)}</li>`).join("")}</ol></div>
+  ${R.options.map(o=>`<div class="card dxopt"><h3>${esc(o.t)}</h3>${o.items.map(([t,rg])=>`<div class="req"><div class="txt small">${esc(t)}<div class="reg">${regs(rg)}</div></div></div>`).join("")}</div>`).join("")}
+  ${R.traps.length?`<div class="card trapcard" id="dxTraps"><h3>⚠ DPE traps</h3><ul>${R.traps.map(t=>`<li>${regs(t)}</li>`).join("")}</ul></div>`:""}
+  <div class="card" id="dxApplies"><h3>What applies</h3>${R.applies.map(a=>`<div class="req"><div class="txt small">${regs(a.t)}<div class="reg">${regs(a.reg)}</div></div>${st(a.st)}</div>`).join("")}</div>
+  ${R.now.length?`<div class="card" id="dxNow"><h3>Currency and medical today (${fd(today())})</h3>${R.now.map(n=>`<div class="req"><div class="txt small">${esc(n.label)}${n.txt?`<div class="small muted">${esc(n.txt)}</div>`:""}<div class="reg">${regs(n.reg)}</div></div>${st(n.st)}</div>`).join("")}</div>`:""}
+  ${hours}
+  <div class="card"><h3>Training plan</h3>${R.phases.map(p=>`<div style="margin:6px 0"><b>${esc(p.t)}</b><ul class="small">${p.items.map(i=>`<li>${regs(i)}</li>`).join("")}</ul></div>`).join("")}</div>
+  <div class="card" id="dxEnds"><h3>Endorsements, in order</h3>${ends||'<p class="small muted">None computed.</p>'}<p class="small muted">Sample wording from AC 61-65K. Fill in names, make and model, and limitations.</p></div>
+  ${R.verify.length?`<div class="card" id="dxVerify" style="border-left:4px solid var(--warn)"><h3>Verify</h3><ul class="small">${R.verify.map(v=>`<li>${regs(v)}</li>`).join("")}</ul></div>`:""}
+  <div class="disclaimer">${esc(DISCLAIMER)}</div>`;
+}
+function dxRefresh(){ const el=document.getElementById("dxres"); if(el) el.innerHTML=dxResults(); }
+document.addEventListener("input",e=>{ const t=e.target; if(!t||!t.dataset||!t.dataset.dx||t.tagName==="SELECT") return; const f=dxState().f; let v=t.value;
+  if(t.dataset.type==="number"){ v=v===""?undefined:parseFloat(v); if(v!==undefined&&!isFinite(v)) v=undefined; } setPath(f,t.dataset.dx,v); save(); dxRefresh(); });
+document.addEventListener("change",e=>{ const t=e.target; if(!t||!t.dataset) return; const f=dxState().f;
+  if(t.dataset.dxm){ const k=t.dataset.dxm; f[k]=[...document.querySelectorAll(`[data-dxm="${k}"]:checked`)].map(x=>x.value); save(); dxRefresh(); }
+  else if(t.dataset.dxc){ f[t.dataset.dxc]=t.checked||undefined; save(); dxRefresh(); }
+  else if(t.dataset.dx&&t.tagName==="SELECT"){ setPath(f,t.dataset.dx,t.value===""?undefined:t.value); save(); dxRefresh(); } });
+document.addEventListener("click",e=>{ const t=e.target.closest("[data-act]"); if(!t) return;
+  if(t.dataset.act==="dxPreset"){ e.preventDefault(); e.stopPropagation(); const P=DX_PRESETS[t.dataset.preset]; if(P){ dxState().f=JSON.parse(JSON.stringify(P.f)); save(true); if((location.hash||"")==="#/decoder") render(); else location.hash="#/decoder"; window.scrollTo(0,0); } }
+  else if(t.dataset.act==="dxChip"){ e.preventDefault(); e.stopPropagation(); const f=dxState().f, c=t.dataset.chip; f.vars=dxOn(f,c)?f.vars.filter(x=>x!==c):[...f.vars,c]; save(); const y=window.scrollY; render(); window.scrollTo(0,y); }
+  else if(t.dataset.act==="dxClear"){ e.stopPropagation(); state.decoder={f:{goal:dxState().f.goal,hours:{},vars:[]}}; save(true); render(); } },true);
 
 /* Difficulty tag for every practice scenario. Generated once from the number of decisions,
    required and conditional rules, experience-math questions and traps; edit any line by hand. */
