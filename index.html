@@ -176,6 +176,7 @@ details.card[open]>summary::before{transform:rotate(90deg)}
 </head>
 <body>
 <div id="app"><main><p style="padding:20px">Loading CFI Navigator… If this stays, JavaScript is disabled.</p></main></div>
+<script src="scenario-triage.js"></script>
 <script>
 const LEGACY=(function(){
 var d = {
@@ -3084,19 +3085,20 @@ function autoMedical(priv){ return p=>{ if(!p.medicalClass||!p.medicalDate) retu
 function autoKt(code){ return p=>{ const t=latestTest(p,code); if(!t) return "unk"; return today()<=endOfMonthAfter(pd(t.date),24)?"ok":"no"; }; }
 function autoHours(cid){ return p=>evalCert(cid,p).verdict==="ok"?"ok": evalCert(cid,p).short?"no":"unk"; }
 function autoEnd(codes){ return p=>hasEndorsement(p,codes)?"ok":"unk"; }
-function autoSoloCurrent(p){ const e=latestEndorsement(p,["A.6","A.7"]); if(!e||!e.date) return "unk"; return today()<=addDays(pd(e.date),90)?"ok":"no"; }
+// No auto-current decision without comparing to the proposed flight date and exact make/model.
+function studentCertOnly(p){ return !p.certificate?"unk":p.certificate==="student"?"ok":"no"; }
 const citizen = {id:"tsa",label:"Citizenship verified (A.14) or TSA Determination of Eligibility",reg:"49 CFR 1552.7(a)",auto:p=>p.citizenship==="us"?(hasEndorsement(p,["A.14"])?"ok":"unk"):p.citizenship==="non-us"?"unk":"unk"};
 const prof = (reg)=>({id:"proficient",label:"Instructor has trained and found the pilot proficient",reg,judgment:true});
 const ENDORSE=[
  {id:"first-solo",title:"Student first solo",rules:["A.3","A.4","A.6"],note:"There is no minimum flight-hour requirement for first solo under 61.87. The endorsement rests on the pre-solo test, the training, and your proficiency determination.",
-  items:[{id:"cert",label:"Student pilot certificate (or higher)",reg:"61.87(a), 61.3(a)",auto:autoCert(1)},{id:"age",label:"At least 16 (airplane)",reg:"61.83(a)",auto:autoAge(16)},{id:"med",label:"Medical certificate valid for student privileges",reg:"61.23(a)",auto:autoMedical("private")},citizen,
+  items:[{id:"cert",label:"Student pilot certificate for the student-pilot pathway",reg:"61.87(a), 61.3(a)",auto:studentCertOnly},{id:"age",label:"At least 16 (airplane)",reg:"61.83(a)",auto:autoAge(16)},{id:"med",label:"Medical basis valid for the planned student privileges",reg:"61.23(a)",auto:autoMedical("private")},citizen,
    {id:"test",label:"Pre-solo knowledge test administered by the instructor",reg:"61.87(b)(2)(i)"},{id:"review",label:"All incorrect answers reviewed with the student",reg:"61.87(b)(2)(ii)"},{id:"train",label:"Pre-solo flight training logged for the 61.87(d) maneuvers in this make and model",reg:"61.87(c)"},{...prof("61.87(p)(2)-(3)")}]},
  {id:"night-solo",title:"Student night solo",rules:["A.5"],note:"Night training must be at the airport where the solo will be conducted.",
-  items:[{id:"solo",label:"Current solo endorsement for this make and model",reg:"61.87(n)",auto:autoSoloCurrent},{id:"night",label:"Night training: takeoffs, approaches, landings, go-arounds at the solo airport",reg:"61.87(o)(1)"},{id:"nav",label:"Night navigation training in the vicinity of that airport",reg:"61.87(o)(2)"},prof("61.87(o)(3), (p)")]},
+  items:[{id:"solo",label:"Current solo endorsement for this make and model",reg:"61.87(n)"},{id:"night",label:"Night training: takeoffs, approaches, landings, go-arounds at the solo airport",reg:"61.87(o)(1)"},{id:"nav",label:"Night navigation training in the vicinity of that airport",reg:"61.87(o)(2)"},prof("61.87(o)(3), (p)")]},
  {id:"solo-renew",title:"Student solo, additional 90 days",rules:["A.7"],note:"Each endorsement is for a specific make and model.",
-  items:[{id:"cert",label:"Student pilot certificate",reg:"61.87(a)",auto:autoCert(1)},{id:"med",label:"Medical valid",reg:"61.23(a)",auto:autoMedical("private")},{id:"recent",label:"Training given within the 90 days preceding the flight",reg:"61.87(n)"},prof("61.87(p)")]},
- {id:"solo-xc",title:"Student solo cross-country",rules:["A.9","A.10"],note:"A.9 once per category/make and model as required; A.10 for each flight after you review the planning.",
-  items:[{id:"solo",label:"Solo endorsement current for this make and model",reg:"61.93(d)(5), 61.87(n)",auto:autoSoloCurrent},{id:"train",label:"Cross-country training on the 61.93(e) maneuvers and procedures, by the instructor endorsing for the category (A.9)",reg:"61.93(c)(1)-(2), (e)"},{id:"plan",label:"Planning correct and weather reviewed for this specific flight (A.10)",reg:"61.93(c)(3), (d)(1)-(2)"},prof("61.93(d)(3)")]},
+  items:[{id:"cert",label:"Student pilot certificate",reg:"61.87(a)",auto:studentCertOnly},{id:"med",label:"Medical valid",reg:"61.23(a)",auto:autoMedical("private")},{id:"recent",label:"Training given within the 90 days preceding the flight",reg:"61.87(n)"},prof("61.87(p)")]},
+ {id:"solo-xc",title:"Student solo cross-country",rules:["A.9","A.10"],note:"A.9 once per category/make and model as required; A.10 for each applicable flight after planning review. Repeated route and landing practice exceptions may apply under 61.93(b).",
+  items:[{id:"solo",label:"Solo endorsement current for this make and model",reg:"61.93(d)(5), 61.87(n)"},{id:"train",label:"Cross-country training on the 61.93(e) maneuvers and procedures, by the instructor endorsing for the category (A.9)",reg:"61.93(c)(1)-(2), (e)"},{id:"plan",label:"Planning correct and weather reviewed for this specific flight (A.10)",reg:"61.93(c)(3), (d)(1)-(2)"},prof("61.93(d)(3)")]},
  {id:"private-pt",title:"Private pilot practical test",rules:["A.1","A.2","A.37"],note:"Experience is from 61.109(a). Ready requires every hour line and event verified.",
   items:[{id:"age",label:"At least 17",reg:"61.103(a)",auto:autoAge(17)},{id:"cert",label:"Student, sport, or recreational certificate",reg:"61.103(j)",auto:autoCert(1)},{id:"kt",label:"Private knowledge test within 24 calendar months",reg:"61.39(a)(1)",auto:autoKt("PAR")},{id:"hours",label:"61.109(a) aeronautical experience complete",reg:"61.109(a)",auto:autoHours("ppl")},{id:"prep",label:"Training within the 2 calendar months preceding the month of application",reg:"61.39(a)(6)(i)"},{id:"def",label:"Knowledge-test deficiencies reviewed (A.2)",reg:"61.39(a)(6)(iii)"},prof("61.103(f), 61.107")]},
  {id:"instrument-pt",title:"Instrument rating practical test",rules:["A.43","A.44"],note:"AC 61-65K uses A.44 for the instrument practical-test prerequisites (2 calendar months and knowledge-test deficiencies).",
@@ -3197,7 +3199,7 @@ VIEWS.home = ()=>{
   const p=activeProfile();
   const go_=(href,label,sub,main)=>`<a class="go ${main?"main":""}" href="${href}"><span><b>${label}</b>${sub?`<br><span class="small" style="opacity:.75">${sub}</span>`:""}</span><span>›</span></a>`;
   let active=""; if(p){ const rm=roadmap(p); const due=currencyItems(p).filter(i=>i.state==="no"||i.state==="warn").length; active=`<div class="small" style="margin-top:8px">Active: <b>${esc(p.name)}</b> · ${rm.current?`next: ${esc(rm.current.title)}`:"roadmap complete"}${due?` · <a href="#/currency">${due} date${due>1?"s":""} need attention</a>`:""}</div>`; }
-  return `<section class="hero"><div class="hero-txt"><div class="kicker">Start here</div><h2>🧭 Scenario Decoder</h2><p>Any DPE scenario, decoded in minutes. Fill five core facts, then stack the variables that make it tricky: foreign license, years away, helicopter time, BasicMed, sim credit, expired CFI and more. You get the rules that apply, hours still needed, currency gaps, endorsements, a training plan, DPE traps and a spoken answer, all with eCFR links.</p>
+  return `<section class="hero"><div class="hero-txt"><div class="kicker">Start here</div><h2>🧭 Scenario Decoder</h2><p>Find a topic from plain words, then use a structured checklist or enter verified facts for a training plan. The topic finder never grants eligibility or carries over guessed facts.</p>
     <div class="row"><a class="btn hero-go" href="#/decoder">Open the Scenario Decoder ›</a></div>
     <div class="chips"><span class="small" style="opacity:.8;align-self:center">Quick fill:</span>${Object.entries(DX_PRESETS).map(([k,p])=>`<a class="chip" data-act="dxPreset" data-preset="${k}" href="#/decoder?preset=${k}">${esc(p.label)}</a>`).join("")}</div></div></section>
   <div class="paths">
@@ -3459,7 +3461,7 @@ function quickRefresh(){ const el=document.getElementById("qres"); if(el) el.inn
 /* Rules checked against eCFR (current as of 2026-11-25), AC 61-65K, Commercial Pilot ACS (FAA-S-ACS-7B) and
    Flight Instructor ACS (FAA-S-ACS-25). Items the text does not settle go to "verify". */
 const DX_GOALS=[
- ["add-asel","Add airplane single-engine land (ASEL)"],["add-amel","Add multiengine land (AMEL)"],["add-ases","Add single-engine sea (ASES)"],["add-rh","Add helicopter (RH)"],
+ ["","Select a goal"], ["add-asel","Add airplane single-engine land (ASEL)"],["add-amel","Add multiengine land (AMEL)"],["add-ases","Add single-engine sea (ASES)"],["add-rh","Add helicopter (RH)"],
  ["add-ia","Add instrument-airplane"],["ppl-asel","New private certificate (ASEL)"],["cpl-asel","New commercial certificate (ASEL)"],
  ["currency","Get current again (flight review, landings, IPC)"],["checkout","Aircraft checkout / rental"],
  ["cfi-asel","Initial CFI (airplane SE)"],["cfii","Add CFII (airplane)"],["mei","Add MEI"],["cfi-reinstate","Reinstate lapsed CFI privileges"]
@@ -3479,7 +3481,7 @@ const DX_PRESETS={
  foreign20:{label:"Foreign helicopter license, 20 years off, wants ASEL in the U.S.",f:{goal:"add-asel",cert:"none",ratings:[],lastFlight:"2006-08-01",medClass:"none",age:58,vars:["foreign","foreignTime","citizen","english","gap"],foreignLic:"lapsed",foreignRatings:["RH"],foreignLevel:"private",citizenship:"non-us",englishOk:"",gapYears:20,hours:{}}},
  brazil64:{label:"Brazilian AMEL + U.S. 61.75 private + sport, ex-Army helicopter, last flew 2011, BasicMed, DUI 8 months ago, wants commercial ASEL and solo next week",f:{goal:"cpl-asel",cert:"private",ratings:["AMEL"],instr:[],lastFlight:"2011-06-01",medClass:"basicmed",age:64,soloDate:"2026-12-07",vars:["foreign","sportcert","military","basicmed","dui","aircraft"],foreignLic:"",foreignLevel:"private",foreignRatings:["AMEL"],base75:"yes",milStatus:"former",milCountry:"",milRatings:["RH"],mva:"1",mvaWhen:"2026-03-30",acTraits:["fixed","flaps","pfd","mfd"],hours:{}}}
 };
-function dxState(){ if(!state.decoder||!state.decoder.f) state.decoder={f:JSON.parse(JSON.stringify(DX_PRESETS.heli.f))}; const f=state.decoder.f; f.hours=f.hours||{}; f.vars=f.vars||[]; ["ratings","instr","lower","flags","cfiRatings","foreignRatings","milRatings","acTraits"].forEach(k=>{ if(!Array.isArray(f[k])) f[k]=[]; }); if(f.aircraft&&!f.acTraits.length){ f.acTraits=(DX_OLD_AC[f.aircraft]||[]).slice(); } delete f.aircraft; return state.decoder; }
+function dxState(){ if(!state.decoder||!state.decoder.f) state.decoder={f:{goal:"",hours:{},vars:[]}}; const f=state.decoder.f; f.hours=f.hours||{}; f.vars=f.vars||[]; ["ratings","instr","lower","flags","cfiRatings","foreignRatings","milRatings","acTraits"].forEach(k=>{ if(!Array.isArray(f[k])) f[k]=[]; }); if(f.aircraft&&!f.acTraits.length){ f.acTraits=(DX_OLD_AC[f.aircraft]||[]).slice(); } delete f.aircraft; return state.decoder; }
 const dxOn=(f,c)=>(f.vars||[]).includes(c);
 const dxH=(f,k)=>num((f.hours||{})[k]);
 function dxSum(f,keys){ const v=keys.map(k=>dxH(f,k)); if(v.every(x=>x==null)) return null; return {v:v.reduce((a,b)=>a+(b||0),0), atLeast:v.some(x=>x==null)}; }
@@ -3551,7 +3553,7 @@ function dxDecode(f0){
   const V=t=>{ if(!R.verify.includes(t)) R.verify.push(t); }, T=t=>{ if(!R.traps.includes(t)) R.traps.push(t); }, S=t=>R.say.push(t);
   const EQ=(t,reg)=>{ if(!R.elig.some(x=>x.t===t)) R.elig.push({t,reg}); };
   const E=(code,why)=>{ if(!R.ends.some(e=>e.code===code)) R.ends.push({code,why}); };
-  const g=f.goal||"add-asel", cert=f.cert||"", rank=cert?DX_RANK[cert]:null;
+  const g=f.goal||"", cert=f.cert||"", rank=cert?DX_RANK[cert]:null;
   const ratings=f.ratings||[], lower=dxOn(f,"lower")?(f.lower||[]):[], instr=f.instr||[];
   const isAir=r=>/^A(S|M)E(L|S)$/.test(r);
   const foreign=dxOn(f,"foreign"), nonUS=f.citizenship==="non-us", mil=dxOn(f,"military");
@@ -3769,7 +3771,11 @@ function dxDecode(f0){
   else if(g==="checkout"){ R.title="Aircraft checkout / rental"; A("No regulation requires a 'checkout'. The FBO and insurer set it. The regulations require the 61.31 endorsements, 61.56 and 61.57 currency, and a medical.","61.31"); S("A checkout is the FBO's and insurer's rule. The regulations are 61.31 endorsements, 61.56, 61.57 and 61.23."); }
   else if(g==="cfi-asel"){
     R.title="Initial CFI, airplane single-engine";
-    A("Age 18, English, commercial or ATP with ASEL, and instrument-airplane.","61.183(a), 61.183(b), 61.183(c)",(rank>=3&&ratings.includes("ASEL")&&instr.includes("IA"))?"ok":rank==null?"unk":"no");
+    const cfiAge=ageOn({dob:f.dob,age:f.age});
+    A("At least age 18.","61.183(a)",cfiAge==null?"unk":cfiAge>=18?"ok":"no");
+    A("Verify the English language requirement and any applicable limitation.","61.183(b)",f.englishOk==="yes"?"ok":f.englishOk==="no"?"no":"unk");
+    A("Commercial or ATP with ASEL.","61.183(c)(1)",rank<3?"no":!ratings.length?"unk":ratings.includes("ASEL")?"ok":"no");
+    A("Verify instrument rating or privileges appropriate to the rating sought. A missing checkbox is not proof of absence.","61.183(c)(2)",instr.includes("IA")?"ok":"unk");
     A("FOI knowledge test unless exempt (CFI or ground instructor holder, 7th-grade-up teacher, college teacher).","61.183(e)"); A("Flight instructor airplane (FIA) knowledge test.","61.183(f)");
     A("61.187(b) training endorsement, spin training endorsement, practical test.","61.183(g), 61.183(h), 61.183(i)"); A("15 hours PIC in airplane single-engine.","61.183(j)");
     A("The instructor training him must meet 61.195(h).","61.195(h)");
@@ -3818,7 +3824,7 @@ function dxDecode(f0){
   if(student) { frSt="ok"; now.push({label:"Flight review",reg:"61.56(g)",st:"ok",txt:"Not required: a student pilot in training for a certificate with a current 61.87 solo endorsement needs none."}); }
   else if(holdsUS||foreignPath){
     if(best&&today()<=best.d){ frSt="ok"; now.push({label:"Flight review",reg:best.src==="flight review"?"61.56(c)":"61.56(c), "+(frAlt==="wings"?"61.56(e)":"61.56(d)"),st:"ok",txt:`Good through ${fd(best.d)}${best.src!=="flight review"?` (from the ${best.src}, in place of a flight review)`:""}`}); }
-    else if(noFlyWindow){ frSt="no"; now.push({label:"Flight review",reg:"61.56(c)",st:"no",txt:`${best?`Expired ${fd(best.d)}. `:"Overdue. "}No flight since ${fd(fl)}, so no flight review, check, practical test or WINGS phase can fall inside the 24-calendar-month window (61.56(c)-(e)).`}); V("A 61.56(d)(1) proficiency check by a U.S. Armed Force or a part 142 simulator course (61.56(i)) can happen without a logged flight; if he says he did one, check its date."); }
+    else if(noFlyWindow){ frSt=frAlt==="none"?"no":"unk"; now.push({label:"Flight review",reg:"61.56(c)-(e), 61.56(i)",st:frSt,txt:`${best?`Last known event ran out ${fd(best.d)}. `:""}No recent flight is logged. ${frSt==="no"?"No qualifying substitute reported.":ASK}`}); }
     else if(best){ if(frAlt==="none"){ frSt="no"; now.push({label:"Flight review",reg:"61.56(c)",st:"no",txt:`Expired ${fd(best.d)}. No check, practical test or WINGS phase in the window.`}); } else { frSt="unk"; now.push({label:"Flight review",reg:"61.56(c)-(e)",st:"unk",txt:`Last flight review ran out ${fd(best.d)}. ${ASK}`}); } }
     else if(foreignPath){ frSt="no"; now.push({label:"Flight review",reg:"61.56(c)",st:"no",txt:"None under a U.S. certificate yet"}); }
     else if(frAlt==="none"){ frSt="unk"; now.push({label:"Flight review",reg:"61.56(c)",st:"unk",txt:"Date unknown, and no check, test or WINGS phase. Ask for the logbook endorsement date."}); }
@@ -3964,15 +3970,15 @@ function dxDecode(f0){
     const cats=usRated.length?usRated.map(r=>RN[r]||r).join(", "):"the categories on his certificate (not entered yet)";
     const why=[frSt==="no"&&"flight review overdue (61.56(c))",medSt==="no"&&"no valid medical or BasicMed (61.23)"].filter(Boolean);
     const unk=[frSt==="unk"&&"flight review status (ask)",medSt==="unk"&&"medical"].filter(Boolean);
-    if(why.length) AN.now.push({t:`Can't act as PIC right now: ${why.join("; ")}. He can fly with an instructor acting as PIC.`,reg:"61.56(c), 61.23",st:"no"});
+    if(why.length) AN.now.push({t:`Can't act as PIC right now: ${why.join("; ")}. Dual may be possible with an appropriately qualified instructor as PIC after confirming applicable requirements.`,reg:"61.56(c), 61.23",st:"no"});
     else if(unk.length) AN.now.push({t:`Act as PIC in ${cats} only once confirmed: ${unk.join(", ")}.`,reg:"61.56(c), 61.23",st:"unk"});
-    else AN.now.push({t:`Act as PIC in ${cats}.`,reg:"61.56(c), 61.23",st:"ok"});
-    if(rank>=3) AN.now.push(comMed?{t:comMed.st==="ok"?"Use commercial (paid) privileges: first- or second-class medical within 12 calendar months.":`Commercial (paid) privileges: ${comMed.txt}. Needs a first- or second-class medical.`,reg:"61.23(a)(2), 61.23(d)(2)",st:comMed.st}:{t:"Commercial (paid) privileges need a first- or second-class medical within 12 calendar months: medical class or date unknown.",reg:"61.23(a)(2)",st:"unk"});
+    else AN.now.push({t:`Medical and flight-review entries appear current for ${cats}. Verify the actual operation, ratings, endorsements, other currency and proficiency before acting as PIC.`,reg:"61.56(c), 61.23, 61.31",st:"rule"});
+    if(rank>=3) AN.now.push(comMed?{t:comMed.st==="ok"?"Commercial medical-duration entry appears current. Verify which privileges and operation apply separately.":`Commercial (paid) privileges: ${comMed.txt}. Needs a first- or second-class medical.`,reg:"61.23(a)(2), 61.23(d)(2)",st:comMed.st}:{t:"Commercial (paid) privileges need a first- or second-class medical within 12 calendar months: medical class or date unknown.",reg:"61.23(a)(2)",st:"unk"});
     const pc=R.now.find(n=>/Day passenger/.test(n.label)); if(pc) AN.now.push({t:`Day passengers: ${pc.st==="ok"?"current":pc.st==="no"?"not current (3 takeoffs and landings first)":"landing currency unknown"}.`,reg:"61.57(a)",st:pc.st});
   }
-  if(addGoal&&target&&!ratedAny.includes(target)) AN.now.push({t:`In ${RN[target]||target}: dual only until he has a 61.31(d)(2) solo endorsement; no passengers until the rating.`,reg:"61.31(d)(2)",st:"rule"});
+  if(addGoal&&target&&(holdsUS||foreignPath)&&!ratedAny.includes(target)) AN.now.push({t:`In ${RN[target]||target}: dual only until he has a 61.31(d)(2) solo endorsement; no passengers until the rating.`,reg:"61.31(d)(2)",st:"rule"});
   // before solo
-  if(R.elig.length) AN.solo.push({t:`Cannot promise solo yet: ${R.elig.length} open eligibility question${R.elig.length===1?"":"s"} (above).`,reg:"61.3(a), 61.23(a)(3), 61.56(c), 61.31(d)(2)",st:"no"});
+  if(R.elig.length) AN.solo.push({t:`Cannot promise solo yet: ${R.elig.length} open eligibility question${R.elig.length===1?"":"s"} (above).`,reg:student?"61.3(a), 61.23(a)(3), 61.87":"61.3(a), 61.23(a)(3), 61.56(c), 61.31(d)(2)",st:"no"});
   if(R.inconsistent) AN.solo.push(fixFirst);
   if(foreignPath) AN.solo.push({t:"A U.S. certificate first: the 61.75 private certificate or a student pilot certificate.",reg:"61.3(a), 61.75",st:"no"});
   else if(!cert||cert==="none") AN.solo.push({t:cert?"Student pilot certificate.":"Confirm which certificate he holds.",reg:"61.3(a), 61.87(a)",st:cert?"no":"unk"});
@@ -3981,7 +3987,7 @@ function dxDecode(f0){
   R.ends.filter(e=>SOLOEND[e.code]).forEach(e=>{ const r=ruleById(e.code); AN.solo.push({t:`${e.code}: ${r?r.title:e.why}`,reg:r?r.regulation:"",st:"no",end:1}); });
   if(!student&&(holdsUS||foreignPath)&&frSt!=="ok") AN.solo.push({t:frSt==="no"?`A real flight review: in an aircraft he is rated in${ratedAny.length?` (${ratedAny.join("/")})`:""}, with the logbook endorsement. Dual lessons in the training airplane don't count as one${g==="cpl-asel"?". The commercial checkride also counts, but only after the solo time he needs":"; otherwise no solo until the practical test, which counts as one"}.`:"Flight review status: ask (date, or a check, practical test or WINGS phase in 24 calendar months).",reg:frSt==="no"?"61.56(c)(1), 61.56(d)(1)":"61.56(c)-(e)",st:frSt});
   if(medSt!=="ok") AN.solo.push({t:"Third-class medical or BasicMed"+(medSt==="unk"?": status unknown, ask.":"."),reg:"61.23(a)(3)",st:medSt});
-  if(!AN.solo.length) AN.solo.push({t:["currency","checkout","cfi-asel","cfii","mei","cfi-reinstate"].includes(g)?"Nothing extra for solo on these facts: current, medical in hand, endorsements held.":"Nothing more on these facts.",reg:"61.56(c), 61.23(a)(3), 61.31",st:"ok"});
+  if(!AN.solo.length) AN.solo.push({t:"No additional solo gate computed from these entries. Verify applicable endorsements, limitations and instructor authorization; this does not clear a flight.",reg:student?"61.87, 61.89":"61.56(c), 61.23(a)(3), 61.31",st:"unk"});
   // experience
   if(R.inconsistent&&R.badHours) AN.exp.push({t:"Fix these numbers first: no hour line is marked met from contradictory values.",reg:R.hoursKey?DX_REQ[R.hoursKey].reg:"",st:"no"});
   if(R.hoursKey==="cplASEL") AN.exp.push({t:"Audit his logbooks first: airplane PIC in any class (AMEL included), sport, foreign and military time can count toward total, powered, PIC and cross-country lines. '50 h airplane PIC' is not 50 new solo hours.",reg:"61.129(a)(1), 61.129(a)(2), 61.51",st:"rule"});
@@ -3994,7 +4000,8 @@ function dxDecode(f0){
     if(R.events.length) AN.exp.push({t:`Plus ${R.events.length} specific flights to find or fly (cross-countries, night, towered landings).`,reg:DX_REQ[R.hoursKey].reg,st:"rule"});
   } else if(R.applies.some(a=>/No minimum training hours/.test(a.t))) AN.exp.push({t:"No minimum hours for an added class: train to proficiency, then endorsement and practical test.",reg:"61.63(c)(3)",st:"ok"});
   else if(g==="currency"||g==="checkout") AN.exp.push({t:"Flight review: at least 1 hour of ground and 1 hour of flight training.",reg:"61.56(a)",st:"rule"});
-  else if(["cfi-asel","cfii","mei"].includes(g)) AN.exp.push({t:"15 hours PIC in the category and class (multiengine for MEI).",reg:"61.183(j)",st:"unk"});
+  else if(g==="cfi-asel"){ const pic=dxH(f,"picAsel"); AN.exp.push({t:pic==null?"Verify at least 15 hours PIC specifically in airplane single-engine land. Enter it separately from total airplane PIC.":`ASEL PIC entered: ${fmtH(pic)} / 15 h. ${pic<15?"Short "+fmtH(15-pic)+" h.":"This hour item alone does not establish eligibility."}`,reg:"61.183(j)",st:pic==null?"unk":pic<15?"no":"ok"}); }
+  else if(["cfii","mei"].includes(g)) AN.exp.push({t:"15 hours PIC in the category and class (multiengine for MEI).",reg:"61.183(j)",st:"unk"});
   else if(!AN.exp.length) AN.exp.push({t:"No hour table for this goal: see Regulations that apply.",reg:R.applies.length?R.applies[0].reg:"",st:"rule"});
   // endorsements
   if(R.ends.length) R.ends.slice(0,5).forEach(e=>{ const r=ruleById(e.code); AN.ends.push({t:`${e.code}: ${r?r.title:e.why}`,reg:r?r.regulation:"",st:"rule"}); });
@@ -4020,7 +4027,7 @@ const DX_DL=[["","Unknown"],["valid","Valid"],["suspended","Suspended or revoked
 function dxPanel(c,f){
   const F=(p,l,t,o)=>dxField(f,p,l,t,o), note=t=>`<p class="small muted" style="grid-column:1/-1;margin:0">${esc(t)}</p>`;
   switch(c){
-    case "hours": return [F("hours.powered","Powered aircraft (if logged)"),F("hours.airplane","Airplane (all)"),F("hours.helicopter","Helicopter"),F("hours.glider","Glider"),F("hours.pic","PIC, any category"),F("hours.picAirplane","PIC in airplanes"),F("hours.picHeli","PIC in helicopters"),F("hours.xcPic","Qualifying PIC cross-country, any"),F("hours.xcPicAirplane","PIC cross-country, airplanes"),F("hours.xcPicHeli","PIC cross-country, helicopters"),F("hours.night","Night"),F("hours.instTime","Actual + simulated instrument")].join("");
+    case "hours": return [F("hours.powered","Powered aircraft (if logged)"),F("hours.airplane","Airplane (all)"),F("hours.helicopter","Helicopter"),F("hours.glider","Glider"),F("hours.pic","PIC, any category"),F("hours.picAirplane","PIC in airplanes"),F("hours.picAsel","PIC in airplane single-engine land (ASEL)"),F("hours.picHeli","PIC in helicopters"),F("hours.xcPic","Qualifying PIC cross-country, any"),F("hours.xcPicAirplane","PIC cross-country, airplanes"),F("hours.xcPicHeli","PIC cross-country, helicopters"),F("hours.night","Night"),F("hours.instTime","Actual + simulated instrument")].join("");
     case "training": return [F("hours.dualAirplane","Dual received in airplanes"),F("hours.soloAirplane","Solo in airplanes"),F("hours.soloXcAirplane","Solo cross-country, airplanes"),F("hours.dualXc","Cross-country training (SE airplane)"),F("hours.dualNight","Night training (SE airplane)"),F("hours.dualAreasCom","Training on 61.127(b)(1) areas"),F("hours.dualInstrument","Hood training, any aircraft"),F("hours.dualInstrumentSE","Hood training in a SE airplane"),F("hours.instFromCfiiA","Instrument time from a CFII-airplane"),F("hours.instRecent","Instrument training, last 2 cal. months"),F("hours.dualComplexTaa","Complex / turbine / TAA training"),F("hours.soloOrPdpicSE","Solo or PDPIC, SE airplane"),F("hours.nightSoloOrPdpicSE","Night solo or PDPIC, SE airplane"),F("hours.prepRecent","Checkride prep, last 2 cal. months"),F("hours.dualHeli","Dual in helicopters"),F("hours.dualAreasHeli","Training on 61.127(b)(3) areas"),F("hours.soloHeli","Solo / PDPIC in helicopters")].join("");
     case "sim": return [F("hours.ffsFtd","FFS / FTD time with an instructor"),F("hours.atd","ATD time")].join("");
     case "gap": return F("gapYears","Years since last flight");
@@ -4053,37 +4060,27 @@ const DX_OPEN=new Set(["dxCore"]);
 const dxOpen=id=>DX_OPEN.has(id)?"open":"";
 document.addEventListener("toggle",e=>{ const d=e.target; if(d&&d.dataset&&d.dataset.keep){ if(d.open) DX_OPEN.add(d.id); else DX_OPEN.delete(d.id); } },true);
 const DX_MISSLABEL={goal:"Goal","cert":"Certificate held",ratings:"Category / class",lastFlight:"Last flight",lastFR:"Last flight review","medClass":"Medical","hours.total":"Total flight time"};
-function dxCoreField(f,k){
-  if(k==="goal") return dxField(f,"goal","Goal","select",[["","Pick one"]].concat(DX_GOALS));
-  if(k==="cert") return dxField(f,"cert","Certificate held","select",DX_CERTS);
-  if(k==="ratings") return dxField(f,"ratings","Category / class on that certificate","multi",DX_RATINGS);
-  if(k==="lastFlight") return dxField(f,"lastFlight","Last flight","date");
-  if(k==="lastFR") return dxField(f,"lastFR","Last flight review","date")+dxField(f,"frAlt","Instead of a flight review, in the last 24 calendar months","select",DX_FRALT);
-  if(k==="medClass") return dxField(f,"medClass","Medical","select",DX_MED);
-  if(k==="hours.total") return dxField(f,"hours.total","Total flight time");
-  return "";
-}
 const DX_MED=[["","Unknown"],["1","First class"],["2","Second class"],["3","Third class"],["basicmed","BasicMed"],["none","None"]];
 const DX_FRALT=[["","Not asked yet"],["none","None of these"],["pt","Practical test or proficiency check (61.56(d)(1))"],["cfipt","Flight instructor practical test (61.56(d)(2))"],["wings","WINGS phase (61.56(e))"]];
 VIEWS.decoder=(r)=>{
-  const Q=dxState(); if(r.q.preset&&DX_PRESETS[r.q.preset]){ Q.f=JSON.parse(JSON.stringify(DX_PRESETS[r.q.preset].f)); Q.parsed=null; save(true); history.replaceState(null,"","#/decoder"); const st=navStack(); st[st.length-1]="#/decoder"; sessionStorage.setItem("cfi-nav-stack",JSON.stringify(st)); }
-  if(r.q.g&&DX_GOALS.some(x=>x[0]===r.q.g)&&Q.f.goal!==r.q.g){ Q.f.goal=r.q.g; save(); }
-  const f=dxState().f, P=Q.parsed;
+  const Q=dxState(); if(r.q.preset&&DX_PRESETS[r.q.preset]){ Q.f=JSON.parse(JSON.stringify(DX_PRESETS[r.q.preset].f)); delete Q.triage; delete Q.parsed; delete Q.text; save(true); history.replaceState(null,"","#/decoder"); const st=navStack(); st[st.length-1]="#/decoder"; sessionStorage.setItem("cfi-nav-stack",JSON.stringify(st)); }
+  if(r.q.g&&DX_GOALS.some(x=>x[0]===r.q.g)&&(Q.f.goal!==r.q.g||Q.triage||Q.parsed)){ Q.f={goal:r.q.g,hours:{},vars:[]}; delete Q.triage; delete Q.parsed; delete Q.text; save(); }
+  const f=dxState().f;
+  if(!Q.triage&&Q.parsed&&Q.text&&window.NavigatorTriage) Q.triage=NavigatorTriage.triage(Q.text);
+  const knownRoute=window.NavigatorTriage&&Object.hasOwn(NavigatorTriage.ROUTES,r.q.route)?r.q.route:"";
+  const triage=knownRoute?{hits:[knownRoute],hours:[]}:Q.triage;
   const chips=DX_CHIPS.map(([k,l])=>`<button class="chip ${dxOn(f,k)?"on":""}" data-act="dxChip" data-chip="${k}" aria-pressed="${dxOn(f,k)}">${dxOn(f,k)?"✓":"＋"} ${esc(l)}</button>`).join("");
   const panels=(f.vars||[]).map(c=>{ const lab=(DX_CHIPS.find(x=>x[0]===c)||[c,c])[1]; return `<div class="varpanel" id="dxp-${c}"><div class="row"><b class="grow small">${esc(lab)}</b><button class="btn small" data-act="dxChip" data-chip="${c}">Remove</button></div><div class="fields">${dxPanel(c,f)}</div></div>`; }).join("");
   const SHORT={heli:"Helicopter pilot, 3 years off",heliHours:"Same, with logbook hours",foreign20:"Foreign license, 20 years off",brazil64:"Three certificates, DUI, solo next week"};
-  const found=P?P.found.map((x,i)=>`<span class="fchip"><span class="fk">${esc(x.label)}:</span> ${esc(x.val)}<button class="fx" data-act="dxPEdit" data-i="${i}" aria-label="Edit ${esc(x.label)}">✎</button><button class="fx" data-act="dxPDrop" data-i="${i}" aria-label="Drop ${esc(x.label)}">×</button></span>`).join(""):"";
-  const stillMissing=P?P.missing.filter(k=>{ const v=k.split(".").reduce((a,x)=>a==null?undefined:a[x],f); return v==null||v===""||(Array.isArray(v)&&!v.length); }):[];
   const coreSum=[(DX_GOALS.find(g=>g[0]===f.goal)||[])[1],(DX_CERTS.find(c=>c[0]===f.cert)||[])[1],(f.ratings||[]).join("/")].filter(Boolean).join(" · ");
   return `<div class="row"><h1 class="grow">Scenario Decoder</h1><button class="btn small" data-act="dxClear">Clear</button></div>
   <div class="card plain" id="dxPlain"><label for="dxText"><b>Describe the scenario in plain words</b></label>
    <textarea id="dxText" rows="3" placeholder="Commercial helicopter pilot, 1,200 hours, hasn't flown in three years, wants an airplane rating.">${esc(Q.text||"")}</textarea>
-   <div class="row"><button class="btn primary" data-act="dxParse">Decode these words</button><span class="small muted grow">Read on this device only. Typing or dictation both work.</span></div>
-   ${P?`<div id="dxFound"><div class="small"><b>I understood</b> (✎ edit, × drop):</div><div class="chips">${found||'<span class="small muted">Nothing I recognised. Use the form below.</span>'}</div>
-   ${stillMissing.length?`<div class="small" style="margin-top:6px"><b>Still need</b> (${stillMissing.length}):</div><div class="fields" id="dxMissing">${stillMissing.map(k=>dxCoreField(f,k)).join("").replace(/id="dx_/g,'id="dxm_').replace(/for="dx_/g,'for="dxm_')}</div>`:`<div class="small ok-t" style="margin-top:6px">All key facts are in. Answer below.</div>`}</div>`:""}
+   <div class="row"><button class="btn primary" data-act="dxParse">Decode these words</button><span class="small muted grow">Local keyword matching only. Use anonymous facts, then verify the sources.</span></div>
+   ${triage?dxTriageResult(triage):""}
   </div>
   <p class="small muted" style="margin:6px 2px">Examples: ${Object.entries(DX_PRESETS).map(([k,p])=>`<a data-act="dxPreset" data-preset="${k}" href="#/decoder?preset=${k}" title="${esc(p.label)}">${esc(SHORT[k]||p.label)}</a>`).join(" · ")}</p>
-  <details class="card" id="dxCore" data-keep="1" ${dxOpen("dxCore")}><summary><b>Core facts</b> <span class="small muted">${esc(coreSum)}</span></summary><div class="fields">
+  ${triage?"":`<details class="card" id="dxCore" data-keep="1" ${dxOpen("dxCore")}><summary><b>Core facts</b> <span class="small muted">${esc(coreSum)}</span></summary><div class="fields">
    ${dxField(f,"goal","Goal","select",DX_GOALS)}${dxField(f,"cert","Certificate held","select",DX_CERTS)}${dxField(f,"certDate","First pilot certificate date (optional)","date")}
    ${dxField(f,"ratings","Category / class on that certificate","multi",DX_RATINGS)}
    ${dxField(f,"instr","Instrument rating","multi",[["IA","Instrument airplane"],["IH","Instrument helicopter"]])}
@@ -4095,10 +4092,38 @@ VIEWS.decoder=(r)=>{
   </div></details>
   <details class="card" id="dxAddVar" data-keep="1" ${dxOpen("dxAddVar")}><summary><b>＋ Add a variable</b> <span class="small muted">${(f.vars||[]).length} on · ${DX_CHIPS.length} available</span></summary><p class="small muted" style="margin:4px 0">Tap to stack any combination. Each one changes the roadmap and shows its rule.</p><div class="chips">${chips}</div></details>
   ${panels?`<div class="card" id="dxPanels">${panels}</div>`:""}
-  <div id="dxres">${dxResults()}</div>`;
+  <div id="dxres">${dxResults()}</div>`}`;
 };
+function dxTriageResult(o){
+  const items=(o.hits||[]).map(k=>NavigatorTriage.ROUTES[k]).filter(Boolean);
+  const names={total:"Total time",taa:"TAA/complex/turbine wording",picASEL:"ASEL PIC",picAMEL:"AMEL PIC",xcPIC:"Cross-country PIC",pic:"PIC",xc:"Cross-country wording (PIC and qualifications not assumed)",dual:"Dual wording",night:"Night wording",instrument:"Instrument wording (rating not assumed)",solo:"Solo"};
+  const seen=(o.hours||[]).map(h=>`${names[h.key]||h.key}: ${h.value} h`);
+  const itemsHtml=items.map(it=>`<section class="card ans">
+    <h3>${esc(it.title)}</h3><p>${regs(it.gate)}</p>
+    <p class="small"><b>Ask before deciding:</b> ${esc(it.ask)}</p>
+    <p class="small"><b>Verify:</b> ${it.refs.map(ref=>{const url=ecfrUrl(ref);return url?`<a class="rl" href="${esc(url)}" target="_blank" rel="noopener">${esc(ref)}</a>`:esc(ref);}).join(" · ")} · ${regs("AC 61-65K")}</p>
+    <div class="chips">${it.links.map(([href,name])=>`<a class="btn small" href="${esc(href)}">${esc(name)}</a>`).join("")}</div>
+  </section>`).join("");
+  return `<div id="dxTriage" aria-live="polite"><div class="verdict warn"><b>${items.length?"Possible topics, not an eligibility decision":"No reliable match. No conclusion."}</b><p class="small">Confirm the person, certificate held, goal, exact dates and separate logbook totals. No facts have been entered from this question. Clear or verify any existing Quick Eligibility entries before using that form.</p></div>
+  ${o.leads&&o.leads.length?`<ul class="small">${o.leads.map(l=>`<li>${regs(l)}</li>`).join("")}</ul>`:""}
+  ${seen.length?`<p class="small"><b>Numbers mentioned, not verified:</b> ${esc(seen.join(" · "))}. Re-enter only verified values in the correct fields.</p>`:""}
+  ${itemsHtml||'<p class="small">Rephrase using the intended action and the certificate actually held, or open the Finder or Quick Eligibility. This topic finder does not cover every regulation.</p>'}
+  <div class="chips"><a class="btn small" href="#/endorse">Endorsement Finder</a><a class="btn small" href="#/quick">Quick Eligibility</a><button class="btn small" data-act="dxManual">Start a blank structured plan</button></div></div>`;
+}
 function dxResults(){
-  const f=dxState().f; let R; try{ R=dxDecode(f); }catch(e){ console.error(e); return `<div class="card no">Decoder error: ${esc(e.message)}</div>`; }
+  const f=dxState().f;
+  const blank=(title,body)=>`<div class="verdict warn" id="dxTitle"><b>${esc(title)}</b><p class="small">${regs(body)}</p></div>`;
+  if(!f.goal||!f.cert) return blank("Need the goal and current certificate","Select the training goal and the pilot certificate actually held before using the planning calculation. Use No pilot certificate when verified; Unknown is not None.");
+  const checked=dxCheck(f);
+  if(checked.issues.length) return blank("Resolve conflicting facts first",checked.issues.join(" ")+" No eligibility results are shown until the facts agree.");
+  const target={"add-asel":"ASEL","add-amel":"AMEL","add-ases":"ASES","add-rh":"RH"}[f.goal], rated=(f.ratings||[]);
+  const rank=DX_RANK[f.cert]??0, foreign=dxOn(f,"foreign");
+  if(dxOn(f,"p141")&&["ppl-asel","cpl-asel","add-ia","cfi-asel"].includes(f.goal)) return blank("Part 141 course review required","Use the school's approved course and graduation record; the Part 61 planning figures are not a Part 141 eligibility decision.");
+  if(target&&rank<2&&!foreign) return blank("Additional-rating path not established","Select an initial certificate path if there is no applicable certificate to add a rating to; verify the actual privileges first.");
+  if(target&&rank>=2&&(!rated.length||rated.includes(target)||(f.lower||[]).includes(target)&&!dxOn(f,"privLevel"))) return blank("Additional-rating path not established","Confirm the aircraft ratings already held and the target rating level. A rating that is already held is not a new category or class.");
+  if((f.goal==="ppl-asel"&&rank>=2)||(f.goal==="cpl-asel"&&rank>=3)) return blank("Initial application conflicts with certificate already held","Confirm whether this is an additional rating, initial application at a different level, or checkout. Do not apply initial certificate requirements until the path is settled.");
+  if(["cfii","mei"].includes(f.goal)&&!(dxOn(f,"cfi")&&(f.cfiRatings||[]).length)) return blank("Verify the instructor certificate and ratings held","Use Instructor certificate status before applying 61.191 as an additional instructor rating. It is not an initial instructor application.");
+  let R; try{ R=dxDecode(f); }catch(e){ console.error(e); return `<div class="card no">Decoder error. Use the structured reference checklists until this is resolved.</div>`; }
   const st=s=>s==="rule"?`<span class="pill" style="background:#ece5d8">Rule</span>`:`<span class="pill ${s}">${s==="ok"?"Met":s==="no"?"Missing":"Unknown"}</span>`;
   const ap=s=>s==="rule"?`<span class="dot rule" aria-hidden="true">•</span>`:`<span class="pill ${s}">${s==="ok"?"Yes":s==="no"?"No":"Ask"}</span>`;
   const card=(id,icon,q,items)=>`<div class="card ans" id="${id}"><h3>${icon} ${esc(q)}</h3><ul>${items.map(i=>`<li>${ap(i.st)}<span>${regs(i.t)}${i.reg?` <span class="reg">${regs(i.reg)}</span>`:""}</span></li>`).join("")}</ul></div>`;
@@ -4143,19 +4168,15 @@ document.addEventListener("change",e=>{ const t=e.target; if(!t||!t.dataset) ret
   if(t.dataset.dx&&t.closest("#dxMissing")){ const y=window.scrollY; render(); window.scrollTo(0,y); }
   if(t.dataset.dxm&&t.closest("#dxMissing")){ const y=window.scrollY; render(); window.scrollTo(0,y); } });
 document.addEventListener("click",e=>{ const t=e.target.closest("[data-act]"); if(!t) return;
-  if(t.dataset.act==="dxPreset"){ e.preventDefault(); e.stopPropagation(); const P=DX_PRESETS[t.dataset.preset]; if(P){ dxState().f=JSON.parse(JSON.stringify(P.f)); save(true); if((location.hash||"")==="#/decoder") render(); else location.hash="#/decoder"; window.scrollTo(0,0); } }
+  if(t.dataset.act==="dxPreset"){ e.preventDefault(); e.stopPropagation(); const P=DX_PRESETS[t.dataset.preset]; if(P){ state.decoder={f:JSON.parse(JSON.stringify(P.f))}; save(true); go("#/decoder"); window.scrollTo(0,0); } }
   else if(t.dataset.act==="dxChip"){ e.preventDefault(); e.stopPropagation(); const f=dxState().f, c=t.dataset.chip; f.vars=dxOn(f,c)?f.vars.filter(x=>x!==c):[...f.vars,c]; save(); const y=window.scrollY; render(); window.scrollTo(0,y); }
-  else if(t.dataset.act==="dxClear"){ e.stopPropagation(); state.decoder={f:{goal:dxState().f.goal,hours:{},vars:[]}}; save(true); render(); }
-  else if(t.dataset.act==="dxParse"){ e.preventDefault(); e.stopPropagation(); const Q=dxState(), txt=(document.getElementById("dxText")||{}).value||""; Q.text=txt; const P=dxParse(txt); Q.parsed={found:P.found,missing:P.missing,norm:P.norm}; Q.f=dxApplyParse(P); dxState(); save(true); render(); const el=document.getElementById(P.missing.length?"dxFound":"dxAnswers"); if(el) el.scrollIntoView({block:"start"}); }
-  else if(t.dataset.act==="dxPDrop"){ e.preventDefault(); e.stopPropagation(); const Q=dxState(), x=Q.parsed&&Q.parsed.found[+t.dataset.i]; if(x){ const f=Q.f; x.remove.forEach(k=>{ if(k.startsWith("hours.")) delete f.hours[k.slice(6)]; else if(DX_CHIPS.some(c=>c[0]===k)) f.vars=f.vars.filter(v=>v!==k); else if(Array.isArray(f[k])) f[k]=[]; else delete f[k]; }); Q.parsed.found.splice(+t.dataset.i,1); const base=x.key.split(".")[0]; if(["goal","cert","ratings","lastFlight","lastFR","medClass"].includes(x.key)||x.key==="hours.total") if(!Q.parsed.missing.includes(x.key)) Q.parsed.missing.push(x.key); save(true); const y=window.scrollY; render(); window.scrollTo(0,y); } }
-  else if(t.dataset.act==="dxPEdit"){ e.preventDefault(); e.stopPropagation(); const Q=dxState(), x=Q.parsed&&Q.parsed.found[+t.dataset.i]; if(!x) return; let k=x.key; const chip=DX_CHIPS.find(c=>c[0]===k)||(k==="acTraits"?["aircraft"]:k==="foreignRatings"||k==="foreignLevel"?["foreign"]:k==="flags"?["endorse"]:null);
-    if(chip){ const c=chip[0]; if(!dxOn(Q.f,c)){ Q.f.vars.push(c); save(); } render(); } else { DX_OPEN.add("dxCore"); render(); }
-    const el=document.querySelector(`#dxCore [data-dx="${k}"], #dxCore [data-dxm="${k}"], #dxPanels [data-dx="${k}"], #dxPanels [data-dxm="${k}"]${chip?`, #dxp-${chip[0]} [data-dx], #dxp-${chip[0]} [data-dxm]`:""}`); if(el){ el.scrollIntoView({block:"center"}); el.focus(); } } },true);
+  else if(t.dataset.act==="dxClear"||t.dataset.act==="dxManual"){ e.preventDefault(); e.stopPropagation(); state.decoder={f:{goal:"",hours:{},vars:[]}}; DX_OPEN.add("dxCore"); save(true); go("#/decoder"); window.scrollTo(0,0); }
+  else if(t.dataset.act==="dxParse"){ e.preventDefault(); e.stopPropagation(); const Q=dxState(); Q.text=(document.getElementById("dxText")||{}).value||""; delete Q.parsed; Q.triage=window.NavigatorTriage?NavigatorTriage.triage(Q.text):{hits:[],hours:[]}; save(true); go("#/decoder"); const el=document.getElementById("dxTriage"); if(el) el.scrollIntoView({block:"start"}); } },true);
 
 /* ---------- Scenario Decoder round 5: consistency checks, aircraft traits, plain-language parser ---------- */
 
 /* ----- 1. consistency checks: contradictory numbers are never used to mark anything met ----- */
-const DX_HLABEL={total:"Total time",powered:"Powered aircraft",airplane:"Airplane time",helicopter:"Helicopter time",glider:"Glider time",pic:"PIC",picAirplane:"PIC in airplanes",picHeli:"PIC in helicopters",xcPic:"PIC cross-country",xcPicAirplane:"PIC cross-country, airplanes",xcPicHeli:"PIC cross-country, helicopters",night:"Night",instTime:"Instrument (actual + simulated)",dualAirplane:"Dual in airplanes",soloAirplane:"Solo in airplanes",soloXcAirplane:"Solo cross-country, airplanes",dualXc:"Cross-country training",dualNight:"Night training",dualAreasCom:"Training on 61.127(b)(1) areas",dualInstrument:"Hood training",dualInstrumentSE:"Hood training in a SE airplane",instFromCfiiA:"Instrument time from a CFII",instRecent:"Recent instrument training",dualComplexTaa:"Complex / TAA training",soloOrPdpicSE:"Solo or PDPIC, SE airplane",nightSoloOrPdpicSE:"Night solo or PDPIC",prepRecent:"Checkride prep",dualHeli:"Dual in helicopters",dualAreasHeli:"Training on 61.127(b)(3) areas",soloHeli:"Solo / PDPIC in helicopters",ffsFtd:"FFS / FTD time",atd:"ATD time"};
+const DX_HLABEL={total:"Total time",powered:"Powered aircraft",airplane:"Airplane time",helicopter:"Helicopter time",glider:"Glider time",pic:"PIC",picAirplane:"PIC in airplanes",picAsel:"PIC in airplane single-engine land (ASEL)",picHeli:"PIC in helicopters",xcPic:"PIC cross-country",xcPicAirplane:"PIC cross-country, airplanes",xcPicHeli:"PIC cross-country, helicopters",night:"Night",instTime:"Instrument (actual + simulated)",dualAirplane:"Dual in airplanes",soloAirplane:"Solo in airplanes",soloXcAirplane:"Solo cross-country, airplanes",dualXc:"Cross-country training",dualNight:"Night training",dualAreasCom:"Training on 61.127(b)(1) areas",dualInstrument:"Hood training",dualInstrumentSE:"Hood training in a SE airplane",instFromCfiiA:"Instrument time from a CFII",instRecent:"Recent instrument training",dualComplexTaa:"Complex / TAA training",soloOrPdpicSE:"Solo or PDPIC, SE airplane",nightSoloOrPdpicSE:"Night solo or PDPIC",prepRecent:"Checkride prep",dualHeli:"Dual in helicopters",dualAreasHeli:"Training on 61.127(b)(3) areas",soloHeli:"Solo / PDPIC in helicopters",ffsFtd:"FFS / FTD time",atd:"ATD time"};
 const DX_DLABEL={lastFlight:"Last flight",lastFR:"Last flight review",frAltDate:"Date of the check / test / WINGS phase",medDate:"Medical exam date",dob:"Date of birth",bmCourse:"BasicMed course",bmExam:"BasicMed exam",dayLdg:"Day landings date",nightLdg:"Night landings date",lastIpc:"Last IPC",lastInst:"Instrument currency month",certDate:"First pilot certificate date"};
 function dxCheck(f){
   const issues=[], bad=new Set(), H=f.hours||{}, h=k=>num(H[k]);
@@ -4171,7 +4192,7 @@ function dxCheck(f){
   sumLe(["airplane","helicopter","glider"],"total","Airplane + helicopter + glider time");
   sumLe(["airplane","helicopter"],"powered","Airplane + helicopter time");
   le("powered","total");
-  le("picAirplane","pic"); le("picHeli","pic"); sumLe(["picAirplane","picHeli"],"pic","PIC in airplanes + helicopters");
+  le("picAirplane","pic"); le("picAsel","picAirplane"); le("picAsel","pic"); le("picHeli","pic"); sumLe(["picAirplane","picHeli"],"pic","PIC in airplanes + helicopters");
   le("picAirplane","airplane"); le("picHeli","helicopter");
   le("xcPic","pic","cross-country PIC is part of PIC"); le("xcPicAirplane","xcPic"); le("xcPicHeli","xcPic"); le("xcPicAirplane","picAirplane"); le("xcPicHeli","picHeli");
   ["dualAirplane","soloAirplane","soloXcAirplane","dualXc","dualAreasCom","dualInstrumentSE","dualComplexTaa","soloOrPdpicSE","nightSoloOrPdpicSE"].forEach(k=>le(k,"airplane"));
@@ -4208,183 +4229,6 @@ function dxTraits(f){ const t=f.acTraits||[], has=k=>t.includes(k);
   const taa=has("pfd")&&has("mfd")&&has("ap2");
   return {t,has,complex,taa,taaPartial:!taa&&(has("pfd")||has("mfd")||has("ap2")),turbine:has("turbine"),hp:has("hp"),tail:has("tailwheel"),press:has("pressurized"),multi:has("multi"),sea:has("sea"),heli:has("heli"),any:t.length>0};
 }
-
-/* ----- 5. plain-language scenario parser (local rules + keyword dictionary, no network) ----- */
-const DXP_NUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fourty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
-const DXP_FIX={nite:"night",nites:"night",hrs:"hours",hr:"hours",hour:"hours",yrs:"years",yr:"years",year:"years",mos:"months",mo:"months",month:"months",comm:"commercial",heli:"helicopter",helo:"helicopter",helis:"helicopter",chopper:"helicopter",choppers:"helicopter",rotary:"rotorcraft",licence:"license",licenced:"licensed",biannual:"biennial",bfr:"flight review",tt:"total",ttaf:"total",ppl:"private",cpl:"commercial",xc:"cross country",ifr:"instrument",ir:"instrument",multi:"multiengine",twin:"multiengine",floats:"seaplane",floatplane:"seaplane",float:"seaplane",sailplane:"glider",gyro:"gyroplane",hasnt:"hasn't",havent:"haven't",hadnt:"hadn't",doesnt:"doesn't",didnt:"didn't",isnt:"isn't",wont:"won't",cant:"can't",wanna:"wants to",gonna:"going to",taildragger:"tailwheel",basicmed:"basic med",fixedwing:"airplane",plane:"airplane",planes:"airplane",airplanes:"airplane",aeroplane:"airplane",aeroplanes:"airplane",helicopters:"helicopter",pilots:"pilot",medicals:"medical",ratings:"rating",certificates:"certificate",licenses:"license"};
-const DXP_VOCAB=["commercial","private","student","recreational","sport","airline","transport","certificate","license","licensed","helicopter","rotorcraft","gyroplane","glider","airplane","seaplane","multiengine","single","engine","instrument","instructor","rating","rated","medical","class","first","second","third","basic","night","cross","country","total","hours","years","months","flown","flying","flight","review","biennial","current","currency","expired","lapsed","foreign","military","citizen","english","simulator","endorsement","tailwheel","complex","retractable","pressurized","performance","experience","transition","wants","wanting","hasn't","haven't","command","reinstate","renew","checkout","proficiency","practical","national","international","pilot","since","without","another","airplane","helicopter","australia","canada","germany","brazil","mexico","india","philippines","airforce","marines","navy","army","guard","coast","special","issuance","constant","autopilot","rental"];
-const DXP_STOP=new Set(["right","light","eight","might","sight","fight","tight","where","there","these","those","while","which","their","about","after","again","since","still","other","could","would","should","years","flies","fight","nights","class","glass","grass","pass","first","worst","later","hourly","total","retired","currently","required","received","captain","airport","between","instead","tired","hired","fired","wired","desired","flight","flying","pilot","since","medical"]);
-const DXP_ACR=new Set(["cfi","cfii","mei","ifr","ir","ppl","cpl","atp","asel","amel","ases","ames","pic","bfr","ipc","dpe","tt","xc","dui","dwi","faa","icao","easa","taa","sel","mel"]);
-const DXP_COUNTRIES=["canada","canadian","uk","united kingdom","britain","british","england","ireland","germany","german","france","french","spain","spanish","italy","italian","netherlands","dutch","switzerland","swiss","sweden","norway","poland","india","indian","pakistan","china","chinese","japan","japanese","korea","korean","philippines","filipino","australia","australian","new zealand","south africa","nigeria","kenya","egypt","brazil","brazilian","mexico","mexican","colombia","argentina","chile","peru","venezuela","israel","turkey","saudi","uae","dubai","russia","ukraine","vietnam","thailand","indonesia","malaysia","singapore"];
-function dxpLev(a,b){ const m=a.length,n=b.length; if(Math.abs(m-n)>2) return 9; const d=[]; for(let i=0;i<=m;i++){ d[i]=[i]; } for(let j=0;j<=n;j++) d[0][j]=j;
-  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++){ const c=a[i-1]===b[j-1]?0:1; d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c); if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1); } return d[m][n]; }
-function dxpNormalize(text){
-  let t=" "+String(text||"").toLowerCase().replace(/[’‘`]/g,"'").replace(/[“”]/g,'"')+" ";
-  t=t.replace(/\bu\.\s?s\.(?:\s?a\.)?(?=[\s,])/g,"us").replace(/\b61\.(\d\d)\b/g,"61_$1");
-  // spelled-out letters from dictation: "c f i", "c.f.i.", "b. f. r."
-  t=t.replace(/\b(?:[a-z]\.?[\s-]+){1,4}[a-z]\b\.?/g,m=>{ const L=m.replace(/[^a-z]/g,""); if(DXP_ACR.has(L)) return L; if(DXP_ACR.has(L.slice(1))) return m[0]+" "+L.slice(1); return m; });
-  t=t.replace(/\bsee if (?:i|eye)\b/g,"cfi").replace(/\bair ?plane/g,"airplane").replace(/\bheli ?copter/g,"helicopter").replace(/\bhelli?copter/g,"helicopter").replace(/\brotor ?craft/g,"rotorcraft").replace(/\bmulti[- ]?engine/g,"multiengine").replace(/\bsingle[- ]engine/g,"single engine").replace(/\bfixed[- ]wing/g,"airplane").replace(/\bcross[- ]country/g,"cross country").replace(/\bx[- ]?country/g,"cross country").replace(/\bbi[- ]?ennial|\bbi[- ]annual/g,"biennial").replace(/\bbasic[- ]?med(ical)?\b/g,"basic med").replace(/\bpilot[- ]in[- ]command\b/g,"pic").replace(/\bair force\b/g,"airforce").replace(/\bcoast guard\b/g,"coastguard").replace(/\bnational guard\b/g,"nationalguard").replace(/\bhigh[- ]performance\b/g,"highperformance").replace(/\bconstant[- ]speed\b/g,"constantspeed").replace(/\bwings program\b/g,"wings");
-  t=t.replace(/(\d),(\d{3})\b/g,"$1$2").replace(/(\d+(?:\.\d+)?)\s*k\b/g,(m,a)=>String(Math.round(parseFloat(a)*1000)));
-  t=t.replace(/(\d+)\s*(st|nd|rd|th)\b/g,"$1$2");
-  t=t.replace(/([a-z])([.,;!?])(\s|$)/g,"$1 $2$3").replace(/(\d)([a-z]{2,})/g,"$1 $2");
-  let toks=t.split(/\s+/).filter(Boolean);
-  // dictionary and typo fixes
-  toks=toks.map(w=>{ const core=w.replace(/[^a-z']/g,""); if(!core||core!==w) return w; if(DXP_FIX[core]) return DXP_FIX[core]; if(core.length<5||DXP_VOCAB.includes(core)||DXP_STOP.has(core)||DXP_NUM[core]!=null) return w;
-    let best=null,bd=9; for(const v of DXP_VOCAB){ const d=dxpLev(core,v); if(d<bd){ bd=d; best=v; } } const lim=core.length>=7?2:1; return bd<=lim?best:w; });
-  toks=toks.join(" ").split(/\s+/);
-  // number words -> digits ("twelve hundred", "one thousand two hundred and fifty", "a couple", "a year and a half")
-  const out=[]; let i=0;
-  while(i<toks.length){ const w=toks[i];
-    if((w==="a"||w==="an")&&["couple","few","dozen"].includes(toks[i+1])){ out.push(toks[i+1]==="dozen"?"12":toks[i+1]==="few"?"3":"2"); i+=2; if(toks[i]==="of") i++; continue; }
-    if((w==="a"||w==="an"||w==="one")&&["year","years","month","months","decade"].includes(toks[i+1])){ out.push("1"); i++; continue; }
-    if(DXP_NUM[w]!=null||((w==="a")&&(toks[i+1]==="hundred"||toks[i+1]==="thousand"))){ let total=0,cur=0,j=i,used=false;
-      while(j<toks.length){ const x=toks[j]; if(DXP_NUM[x]!=null){ cur+=DXP_NUM[x]; used=true; j++; } else if(x==="a"&&(toks[j+1]==="hundred"||toks[j+1]==="thousand")){ cur=1; j++; } else if(x==="hundred"){ cur=(cur||1)*100; j++; used=true; } else if(x==="thousand"){ total+=(cur||1)*1000; cur=0; j++; used=true; } else if(x==="and"&&used&&(DXP_NUM[toks[j+1]]!=null)){ j++; } else break; }
-      let n=total+cur; if(toks[j]==="and"&&toks[j+1]==="a"&&toks[j+2]==="half"){ n+=0.5; j+=3; } out.push(String(n)); i=j; continue; }
-    if(/^\d+(\.\d+)?$/.test(w)&&toks[i+1]==="and"&&toks[i+2]==="a"&&toks[i+3]==="half"){ out.push(String(parseFloat(w)+0.5)); i+=4; continue; }
-    out.push(w); i++; }
-  t=" "+out.join(" ")+" ";
-  t=t.replace(/\b(\d+(?:\.\d+)?) (?:years|year) and a half\b/g,(m,a)=>(parseFloat(a)+0.5)+" years").replace(/\b(\d+(?:\.\d+)?) decades?\b/g,(m,a)=>(parseFloat(a)*10)+" years").replace(/\bdecade\b/g,"10 years").replace(/\bhalf a year\b/g,"6 months");
-  t=t.replace(/(\d)\s+(st|nd|rd)\b/g,"$1$2");
-  return t.replace(/\s+/g," ");
-}
-function dxpNeg(s,idx){ const pre=s.slice(Math.max(0,idx-22),idx); return /\b(no|not|never|without|non|lost|isn't|hasn't|doesn't|don't|n't)\b[^,.;]*$/.test(pre); }
-function dxpDate(monthsAgo){ const t=today(); const d=new Date(t.getFullYear(),t.getMonth()-Math.round(monthsAgo),Math.min(t.getDate(),28)); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-function dxParse(text){
-  const t=dxpNormalize(text), facts={hours:{},vars:[]}, found=[];
-  const F=(key,label,val,patch,remove)=>{ found.push({key,label,val,remove:remove||[key]}); Object.entries(patch).forEach(([k,v])=>{ if(k==="hours") Object.assign(facts.hours,v); else if(k==="vars") v.forEach(x=>{ if(!facts.vars.includes(x)) facts.vars.push(x); }); else facts[k]=v; }); };
-  // split into held facts vs. the goal
-  const GOAL=/\b(wants?|wanting|would like|'d like|looking (?:to|for|at)|hoping|trying|plans?|planning|needs?|to add|to get|to earn|adding|add|transition(?:ing)? (?:to|into)|change over to|chang(?:e|ing) to|switch(?:ing)? to|convert(?:ing)? to|go(?:ing)? for|going after|working (?:on|toward)|interested in|train (?:him|her|them|me)|getting|get (?:his|her|their|back)|become|upgrade to|move (?:to|into)|asking (?:for|about))\b/;
-  let held="",goal="";
-  t.split(/[.;!?]|,(?=\s*(?:and\s+)?(?:he|she|they|but|wants?|needs?|has|hasn't|is)\b)/).forEach(cl=>{ const m=GOAL.exec(cl); if(m){ held+=" "+cl.slice(0,m.index); goal+=" "+cl.slice(m.index); } else held+=" "+cl; });
-  const H=held, G=goal, all=t, has=(re,s)=>re.test(s);
-  // foreign
-  const ctry=DXP_COUNTRIES.find(c=>new RegExp("\\b"+c+"\\b").test(all));
-  const foreign=has(/\b(foreign|icao|easa|jaa|transport canada|uk caa|casa|dgca|anac|overseas|abroad|another country|other country|outside the (?:us|u\.s\.|united states))\b/,all)||(!!ctry&&has(/\b(license|licensed|certificate|pilot|rating|from|in)\b/,all));
-  const usCertToo=has(/\b(us|faa|american)\s+(private|commercial|sport|certificate|license|pilot certificate)\b/,H);
-  // certificate
-  const CERTS=[["atp",/\b(atp|airline transport|airline pilot)\b/],["commercial",/\bcommercial\b/],["private",/\bprivate\b/],["recreational",/\brecreational\b/],["sport",/\bsport (?:pilot|certificate|license)\b/],["student",/\bstudent\b/]];
-  let cert=null; for(const [c,re] of CERTS){ const g=new RegExp(re.source,"g"); let m, hit=false; while((m=g.exec(H))){ if(!dxpNeg(H,m.index)){ hit=true; break; } } if(hit){ cert=c; break; } }
-  if(!cert&&has(/\b(no (?:pilot )?(?:certificate|license|experience|flight time|time)|zero (?:time|hours)|never flown|brand new|non-?pilot|0 hours)\b/,all)) cert="none";
-  const cfiHeld=/\b(cfii?|mei|flight instructor|instructor)\b/.exec(H);
-  if(!cert&&cfiHeld&&!foreign){ cert="commercial"; }
-  // ratings held
-  const R=[]; const firstPos=(re,src)=>{ const g=new RegExp(re.source,"g"); let m; while((m=g.exec(src))){ if(!dxpNeg(src,m.index)) return m; } return null; }; const rr=(code,re,src)=>{ const m=firstPos(re,src); if(m&&!R.includes(code)) R.push(code); };
-  const MILRE=/\b(military|army|navy|airforce|air force|usaf|usn|usmc|marines?|marine corps|coastguard|nationalguard|naval aviator)\b/;
-  const HELRE=/\b(helicopter|helo|rotorcraft|r22|r44|r66|robinson|huey|blackhawk|black hawk|bell 206|apache)\b/;
-  const mm0=MILRE.exec(H), hh0=HELRE.exec(H), milHeli=!!(mm0&&hh0&&Math.abs(mm0.index-hh0.index)<45);
-  const milR=milHeli?["RH"]:[];
-  rr("RH",HELRE,milHeli?H.slice(0,hh0.index)+" ".repeat(hh0[0].length)+H.slice(hh0.index+hh0[0].length):H); rr("RG",/\bgyroplane\b/,H); rr("GL",/\bglider\b/,H);
-  rr("AMES",/\bmultiengine sea\b/,H); rr("AMEL",/\b(multiengine(?! sea)|amel|mel)\b/,H); rr("ASES",/\b(seaplane|ases|single engine sea)\b/,H);
-  rr("ASEL",/\b(asel|sel|single engine land|single engine(?! sea)|airplane|cessna|piper|172|152|archer|cherokee|warrior|bonanza|cirrus)\b/,H);
-  // instrument held
-  let instr=[]; { const m=/\b(instrument|ifr)\b/.exec(H); if(m&&!dxpNeg(H,m.index)&&!/instrument instructor/.test(H)){ instr=/instrument helicopter|helicopter instrument/.test(H)||(R.length&&R.every(r=>r==="RH"))?["IH"]:["IA"]; } }
-  const CL={atp:"Airline transport pilot",commercial:"Commercial pilot",private:"Private pilot",recreational:"Recreational pilot",sport:"Sport pilot",student:"Student pilot",none:"No pilot certificate"};
-  const RL={ASEL:"ASEL",AMEL:"AMEL",ASES:"ASES",AMES:"AMES",RH:"Helicopter",RG:"Gyroplane",GL:"Glider"};
-  if(foreign&&!usCertToo){
-    F("foreign","Foreign license",ctry?ctry.replace(/\b\w/g,c=>c.toUpperCase()):"Yes",{vars:["foreign"],foreignRatings:R.slice(),foreignLevel:cert==="atp"||cert==="commercial"?"commercial":cert==="private"?"private":undefined,foreignLic:has(/\b(expired|lapsed|not current|no longer valid)\b/,all)?"lapsed":has(/\b(current|valid)\b (?:foreign )?(?:license|licence)/,all)?"current":undefined},["foreign"]);
-    F("cert","U.S. certificate","None yet",{cert:"none"});
-    if(R.length) F("foreignRatings","Foreign ratings",R.map(r=>RL[r]).join(", "),{},["foreignRatings"]);
-    if(cert) F("foreignLevel","Foreign license level",CL[cert],{},["foreignLevel"]);
-  } else {
-    if(foreign){ const b75=has(/\b61[._ ]?75\b|\bforeign[- ]based\b|\bbased on (?:his|her|the|that) (?:\w+ )?licen[cs]e\b/,H);
-      F("foreign","Foreign license",(ctry?ctry.replace(/\b\w/g,c=>c.toUpperCase()):"Yes")+(b75?" (U.S. private issued under 61.75)":""),{vars:["foreign"],foreignRatings:R.slice(),foreignLevel:"private",base75:b75?"yes":undefined},["foreign","base75"]); }
-    if(cert) F("cert","Certificate",CL[cert]+(cfiHeld&&!/commercial|atp|airline/.test(H)?" (assumed: a CFI holds commercial or ATP)":""),{cert});
-    if(R.length) F("ratings","Ratings",R.map(r=>RL[r]).join(", "),{ratings:R.slice()});
-  }
-  if(instr.length) F("instr","Instrument rating",instr[0]==="IH"?"Instrument helicopter":"Instrument airplane",{instr});
-  if(cfiHeld){ const lapsed=has(/\b(expired|lapsed|let (?:it|his|her) (?:cfi )?(?:lapse|expire)|inactive)\b/,all); const cr=[]; if(/\bcfii\b/.test(H)) cr.push("CFII-A"); if(/\bmei\b/.test(H)) cr.push("CFI-AME"); if(/\b(cfi|flight instructor)\b/.test(H)&&!R.includes("RH")) cr.push("CFI-ASE"); if(/\bcfi\b/.test(H)&&R.includes("RH")) cr.push("CFI-H");
-    F("cfi","Instructor certificate",(cr.join(", ")||"Yes")+(lapsed?", lapsed":""),{vars:["cfi"],cfiStatus:lapsed?"lapsed":undefined,cfiRatings:cr},["cfi"]); }
-  // citizenship, military
-  if(has(/\b(not a (?:us |u\.s\. )?citizen|non-?(?:us )?citizen|foreign national|visa|green card|permanent resident|not american)\b/,all)) F("citizen","Citizenship","Not a U.S. citizen (TSA applies)",{vars:["citizen"],citizenship:"non-us"},["citizen"]);
-  else if(foreign&&has(/\b(us|u\.s\.|american) citizen\b/,all)) F("citizen","Citizenship","U.S. citizen",{vars:["citizen"],citizenship:"us"},["citizen"]);
-  { const m=/\b(military|army|navy|airforce|usaf|usn|usmc|marines?|marine corps|coastguard|nationalguard|naval aviator)\b/.exec(all); if(m&&!dxpNeg(all,m.index)){ const mc2=has(/\b(us|u\.s\.|american|united states)\s+(military|army|navy|air ?force|marines?|coast ?guard)\b/,all)?"us":(ctry&&new RegExp("\\b"+ctry+"\\s+(military|army|navy|air ?force|marines?)\\b").test(all))?"foreign":undefined;
-    const st=has(/\b(former|ex|retired|veteran|left|got out|separated|used to|in the (?:19|20)?\d0s|(?:19|20)?\d0s)\b/,all)?"former":has(/\b(active duty|currently|current military|still in)\b/,all)?"current":undefined; F("military","Military pilot",(m[1]==="airforce"?"Air Force":m[1].replace(/\b\w/g,c=>c.toUpperCase()))+(st?` (${st})`:""),{vars:["military"],milStatus:st,milCountry:mc2,milRatings:milR.length?milR:R.slice()},["military"]); } }
-  // time away
-  let months=null,yearOnly=null;
-  const U=(n,u)=>/^month/.test(u)?n:n*12;
-  let m=/\b(?:hasn't|has not|haven't|have not|hadn't|had not|not|didn't|did not|no|without)\s+(?:been\s+)?(?:flown|flying|flew|fly|flights?|flight time|in the air|in a cockpit|touched (?:an? |the )?(?:airplane|aircraft|helicopter|controls|plane)|been (?:in|up in|behind) (?:an? |the )?(?:airplane|aircraft|helicopter|cockpit|controls))\b[^.,;]{0,30}?\b(?:in|for|since)?\s*(?:the\s+)?(?:last\s+|past\s+)?(?:about\s+|around\s+|almost\s+|over\s+|nearly\s+|like\s+|roughly\s+|~)?(\d+(?:\.\d+)?)\s*(years|months)\b/.exec(all);
-  if(m) months=U(parseFloat(m[1]),m[2]);
-  if(months==null&&(m=/\b(\d+(?:\.\d+)?)\s*(years|months)\s+(?:off|away|out|break|hiatus|layoff|gap|of not flying|without flying|inactive|no flying|since (?:he |she |they )?(?:last )?(?:flew|flown|flight|flying)|out of (?:flying|aviation|the cockpit))\b/.exec(all))) months=U(parseFloat(m[1]),m[2]);
-  if(months==null&&(m=/\b(?:away|out of (?:flying|aviation|the cockpit)|off|inactive|break|hiatus|stopped flying|quit flying|took)\b[^.,;]{0,20}?(?:for\s+)?(?:about\s+|around\s+|almost\s+|over\s+|nearly\s+|like\s+)?(\d+(?:\.\d+)?)\s*(years|months)\b/.exec(all))) months=U(parseFloat(m[1]),m[2]);
-  if(months==null&&(m=/\blast (?:flew|flight|flown|flying)[^.,;]{0,15}?(\d+(?:\.\d+)?)\s*(years|months)\s*ago\b/.exec(all))) months=U(parseFloat(m[1]),m[2]);
-  if(months==null&&(m=/\b(?:last (?:flew|flight|flown|flying|time (?:he |she )?flew)(?: was)?|(?:hasn't|haven't|not) (?:flown|flying)|no flying|stopped flying|quit flying)\s+(?:in |since |back in |around |about )?(?:in )?((?:19|20)\d\d)\b/.exec(all))) yearOnly=+m[1];
-  if(months==null&&yearOnly==null&&(m=/\bsince ((?:19|20)\d\d)\b/.exec(all))&&/\b(flown|flying|flew|fly)\b/.test(all)) yearOnly=+m[1];
-  if(months!=null){ const d=dxpDate(months); F("lastFlight","Last flight",`about ${MONTHS[pd(d).getMonth()]} ${pd(d).getFullYear()} (${months>=12?Math.round(months/12*10)/10+" years":months+" months"} ago)`,{lastFlight:d}); }
-  else if(yearOnly){ const d=`${yearOnly}-07-01`; F("lastFlight","Last flight",`about mid-${yearOnly} (month unknown)`,{lastFlight:d}); }
-  // flight review
-  if((m=/\b(?:flight review|biennial)\b[^.,;]{0,25}?\b((?:19|20)\d\d)\b/.exec(all))) F("lastFR","Last flight review",`mid-${m[1]} (month unknown)`,{lastFR:`${m[1]}-07-01`});
-  else if((m=/\b(?:flight review|biennial)\b[^.,;]{0,25}?(\d+(?:\.\d+)?)\s*(years|months)\s*ago\b/.exec(all))){ const d=dxpDate(U(parseFloat(m[1]),m[2])); F("lastFR","Last flight review",`about ${m[1]} ${m[2]} ago`,{lastFR:d}); }
-  if(has(/\bwings\b/,all)&&!dxpNeg(all,all.indexOf("wings"))) F("frAlt","Flight review alternative","WINGS phase (date?)",{frAlt:"wings"});
-  // medical
-  const mc=/\b(1st|first)\s*class\b/.test(all)?"1":/\b(2nd|second)\s*class\b/.test(all)?"2":/\b(3rd|third)\s*class\b/.test(all)?"3":null;
-  const medGone=/\b(no|without|lost|doesn't have a?|don't have a?|never had a?)\s+(?:a\s+|any\s+|valid\s+|current\s+)?(?:faa\s+)?medical\b|\bmedical (?:is |has |was )?(?:expired|lapsed|ran out|run out|out|denied|gone)\b|\b(?:expired|lapsed|old)\s+(?:\w+\s+)?medical\b/.test(all);
-  if(/\bbasic med\b/.test(all)&&!dxpNeg(all,all.indexOf("basic med"))) F("medClass","Medical","BasicMed",{medClass:"basicmed",vars:["basicmed"]},["medClass","basicmed"]);
-  else if(medGone) F("medClass","Medical",(mc?`Class ${mc} expired`:"None / expired")+": treated as no valid medical",{medClass:"none"});
-  else if(mc){ F("medClass","Medical",["","First","Second","Third"][+mc]+" class",{medClass:mc}); const d=/\bmedical\b[^.,;]{0,20}?\b((?:19|20)\d\d)\b/.exec(all)||/\b((?:19|20)\d\d)\b[^.,;]{0,12}\bmedical\b/.exec(all); if(d) F("medDate","Medical exam date",`mid-${d[1]} (month unknown)`,{medDate:`${d[1]}-07-01`}); }
-  if(/\b(special issuance|soda)\b/.test(all)) F("si","Special issuance","Yes",{vars:["si"]},["si"]);
-  // age
-  if((m=/\b(\d{2})\s*(?:years? old|yo|y\/o|-year-old|year-old)\b/.exec(all)||/\bage(?:d)?\s*(\d{2})\b/.exec(all)||/\b(\d{2})\s*years of age\b/.exec(all))) F("age","Age",m[1],{age:+m[1]});
-  // hours
-  const HK=[["picHeli",/\b(helicopter|rotorcraft)\s*(?:\w+\s*)?pic|pic\s*(?:\w+\s*){0,2}(?:in\s*)?(?:helicopter|rotorcraft)/],["picAirplane",/\bairplane\s*(?:\w+\s*)?pic|pic\s*(?:\w+\s*){0,2}(?:in\s*)?airplane/],["xcPic",/\bcross country|\bxc\b/],["pic",/\bpic\b/],["night",/\bnight\b/],["instTime",/\b(instrument|hood|actual|simulated instrument)\b/],["helicopter",/\b(helicopter|rotorcraft|r22|r44|turbine helicopter)\b/],["glider",/\bglider\b/],["airplane",/\b(airplane|asel|single engine|multiengine)\b/],["total",/\b(total|flight time|tt|logged|in (?:his|her|the) logbook)\b/]];
-  const HL={total:"Total time",pic:"PIC",picHeli:"PIC in helicopters",picAirplane:"PIC in airplanes",xcPic:"PIC cross-country",night:"Night",instTime:"Instrument",helicopter:"Helicopter time",glider:"Glider time",airplane:"Airplane time"};
-  const re=/(?<![a-z\d.])(\d+(?:\.\d+)?)\s*\+?\s*(?:(hours|h)\b|(?=(?:of\s+)?(?:that\s+|them\s+|those\s+|it\s+)?(?:as\s+)?(?:pic|total|tt|night|cross country|xc|instrument|helicopter|airplane)\b))/g; let hm; const used=new Set();
-  while((hm=re.exec(all))){ const n=parseFloat(hm[1]); const after=all.slice(hm.index+hm[0].length,hm.index+hm[0].length+40).split(/[,;.]| and | with | but |\d|\b(?:wants?|wanting|needs?|to add|to get|looking|hoping|trying|plans?)\b/)[0], before=all.slice(Math.max(0,hm.index-28),hm.index).split(/[,;.]| with | and | but |\d+(?:\.\d+)?\s*(?:hours|h)?\b/).pop();
-    if(/^\s*(years|months|days|minutes)/.test(all.slice(hm.index+hm[1].length,hm.index+hm[1].length+9))) continue;
-    let key=null; for(const [k,r] of HK){ if(r.test(after)||new RegExp("(?:"+r.source+")\\s*(?:time\\s*)?(?:of\\s*)?$").test(before)){ key=k; break; } }
-    if(key==="xcPic"&&!/pic/.test(after+before)) key="xcPic";
-    if(!key) key=used.has("total")?null:"total"; if(!key||used.has(key)) continue; used.add(key);
-    F("hours."+key,HL[key],fmtH(n)+" h"+(key==="xcPic"&&!/pic/.test(after+before)?" (assumed PIC)":""),{hours:{[key]:n}}); }
-  if(Object.keys(facts.hours).some(k=>k!=="total")) facts.vars.push("hours");
-  // aircraft traits
-  const tr=[]; const T=(k,r)=>{ if(r.test(all)&&!tr.includes(k)) tr.push(k); };
-  if(/\b(g1000|g 1000|glass cockpit|glass panel|garmin|perspective|avidyne|aspen|technically advanced|taa)\b/.test(all)){ tr.push("pfd","mfd"); }
-  T("ap2",/\b(2 axis|two axis|gfc ?700|gfc ?500|integrated autopilot|autopilot coupled|coupled autopilot)\b/);
-  T("fixed",/\b(fixed gear|archer|warrior|cherokee|cessna 172|c172|172|152|da40|sr20|skyhawk)\b/); if(/\b(archer|warrior|cherokee|172|152|da40|sr20|skyhawk|arrow|bonanza|mooney|182)\b/.test(all)) T("flaps",/./);
-  T("retract",/\b(retract|retractable|arrow|mooney|bonanza|complex)\b/); T("csprop",/\b(constantspeed|controllable pitch|arrow|mooney|bonanza|complex|182|sr22)\b/); if(/\bcomplex\b/.test(all)) T("flaps",/./);
-  T("hp",/\b(highperformance|182|sr22|bonanza|210|over 200 ?hp|more than 200 ?hp|>\s*200 ?hp)\b/); T("tailwheel",/\b(tailwheel|citabria|cub|decathlon|super cub)\b/); T("pressurized",/\bpressuri[sz]ed\b/);
-  T("multi",/\b(seminole|baron|duchess|seneca|da42)\b/); if(/\b(on seaplane|amphib\w*)\b/.test(H)&&!tr.includes("sea")) tr.push("sea");
-  if(tr.length){ const lab=tr.map(k=>(DX_TRAITS.find(x=>x[0]===k)||[k,k])[1]).join(", "); F("acTraits","Training aircraft",lab,{vars:["aircraft"],acTraits:tr},["acTraits","aircraft"]); }
-  // other variables
-  if(/\b(sim|simulator|ftd|ffs|redbird|atd|frasca)\b/.test(all)) F("sim","Simulator time","mentioned",{vars:["sim"]},["sim"]);
-  if(/\b(dui|dwi|owi|drunk driving|driving under the influence)\b/.test(all)){ const two=/\b(2|two|second|multiple)\s+(dui|dwi)s?\b|\b(duis|dwis)\b/.test(all); F("dui","DUI / motor vehicle action",two?"Two or more":"One",{vars:["dui"],mva:two?"2":"1"},["dui"]); }
-  if(/\bsport (?:pilot )?(?:certificate|cert|license|pilot)\b/.test(H)&&facts.cert&&facts.cert!=="sport") F("sportcert","Also holds","Sport pilot certificate",{vars:["sportcert"]},["sportcert"]);
-  if(facts.vars.includes("dui")&&(m=/\b(?:dui|dwi|owi)\b[^.,;]{0,20}?(\d+(?:\.\d+)?)\s*(years|months)\s*ago\b/.exec(all))){ const d=dxpDate(U(parseFloat(m[1]),m[2])); F("mvaWhen","DUI date",`about ${m[1]} ${m[2]} ago`,{mvaWhen:d}); }
-  if((m=/\bsolo\b[^.,;]{0,15}?\b(next week|this week|tomorrow|in (\d+) (days?|weeks?))\b/.exec(all))){ const n=m[1]==="tomorrow"?1:/week/.test(m[1])&&!m[2]?7:(+m[2])*(/week/.test(m[3]||"")?7:1); const d=new Date(today()); d.setDate(d.getDate()+n); const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; F("soloDate","Wants to solo by",`${m[1]} (${fd(d)})`,{soloDate:iso}); }
-  if(/\blost (?:his |her |their |the )?(?:pilot )?(?:certificate|license)\b/.test(all)) F("lost","Lost certificate","Yes",{vars:["lost"]},["lost"]);
-  if(/\bpart 141\b|\b141 school\b/.test(all)) F("p141","Part 141","Yes",{vars:["p141"]},["p141"]);
-  if(/\b(limited|poor|weak|broken|no|little|doesn't speak|can't speak|struggles with)\s+(?:\w+\s+)?english\b|\benglish (?:is |isn't )?(?:limited|poor|weak|not great|a problem)\b|\besl\b/.test(all)) F("english","English",/\b(no|doesn't speak|can't speak)\b[^.]{0,12}english/.test(all)?"Does not meet":"Ask (limited)",{vars:["english"],englishOk:/\b(no|doesn't speak|can't speak)\b[^.]{0,12}english/.test(all)?"no":""},["english"]);
-  const fl=[]; if(/\btailwheel endorse/.test(H)) fl.push("tailwheel"); if(/\bcomplex endorse/.test(H)) fl.push("complex"); if(/\bhighperformance endorse|\bhp endorse/.test(H)) fl.push("hp"); if(fl.length) F("flags","Endorsements held",fl.join(", "),{vars:["endorse"],flags:fl},["flags","endorse"]);
-  // goal
-  const g=G+" ", heldRank=DX_RANK[facts.cert]??(foreign?0:null), heldAir=(facts.ratings||facts.foreignRatings||[]).some(r=>/^A/.test(r));
-  let goalK=null;
-  if(/\b(reinstat\w*|renew\w*|get (?:it |his |her )?back|lapsed|expired)\b[^.]{0,30}\b(cfi|instructor)|\b(cfi|instructor)\b[^.]{0,30}\b(reinstat\w*|renew\w*|lapsed|expired|back)\b/.test(all)&&cfiHeld) goalK="cfi-reinstate";
-  else if(/\b(cfii|instrument instructor)\b/.test(g)) goalK="cfii";
-  else if(/\b(mei|multiengine instructor)\b/.test(g)) goalK="mei";
-  else if(/\b(cfi|flight instructor|instructor|teach)\b/.test(g)) goalK="cfi-asel";
-  else if(/\b(instrument|ifr)\b/.test(g)) goalK="add-ia";
-  else if(/\bmultiengine|\bamel\b|\bmel\b/.test(g)) goalK="add-amel";
-  else if(/\b(seaplane|ases|single engine sea)\b/.test(g)) goalK="add-ases";
-  else if(/\b(helicopter|rotorcraft)\b/.test(g)&&!/\bfrom (?:a |the )?(?:helicopter|rotorcraft)/.test(g)) goalK="add-rh";
-  else if(/\bcommercial\b/.test(g)) goalK=(heldRank===3&&!heldAir)?"add-asel":"cpl-asel";
-  else if(/\b(private)\b/.test(g)) goalK=(heldRank!=null&&heldRank>=2)||foreign?"add-asel":"ppl-asel";
-  else if(/\bsolo\b/.test(g)&&(!facts.cert||facts.cert==="student"||facts.cert==="none")) goalK="ppl-asel";
-  else if(/\b(current|currency|flight review|biennial|passengers?|night landings|landings|back (?:in|into|to) (?:flying|the air|the cockpit)|get back|proficien\w*|refresher|rusty|knock the rust)\b/.test(g+" "+(G?"":all))) goalK="currency";
-  else if(/\b(checkout|check out|check-out|rent|rental|insurance)\b/.test(g+" "+(G?"":all))) goalK="checkout";
-  else if(/\b(airplane|asel|single engine|sel|fly airplane|cessna|piper|archer|172)\b/.test(g)) goalK=(heldRank==null||heldRank<2)&&!foreign?"ppl-asel":"add-asel";
-  const GL=Object.fromEntries(DX_GOALS);
-  if(goalK) F("goal","Goal",GL[goalK],{goal:goalK});
-  // what's still missing
-  const miss=[]; const certified=facts.cert&&facts.cert!=="none"&&facts.cert!=="student";
-  if(!goalK) miss.push("goal");
-  if(!facts.cert) miss.push("cert");
-  if(certified&&!(facts.ratings||[]).length) miss.push("ratings");
-  if(!facts.lastFlight) miss.push("lastFlight");
-  if((certified||foreign)&&!facts.lastFR&&!facts.frAlt) miss.push("lastFR");
-  if(!facts.medClass) miss.push("medClass");
-  if(facts.hours.total==null) miss.push("hours.total");
-  return {norm:t.trim(),facts,found,missing:miss};
-}
-function dxApplyParse(P){ const f={hours:{},vars:[]}; Object.entries(P.facts).forEach(([k,v])=>{ if(v===undefined) return; if(k==="hours") f.hours=Object.assign({},v); else if(k==="vars") f.vars=v.slice(); else f[k]=Array.isArray(v)?v.slice():v; }); return f; }
 
 /* Difficulty tag for every practice scenario. Generated once from the number of decisions,
    required and conditional rules, experience-math questions and traps; edit any line by hand. */
@@ -4654,7 +4498,7 @@ function applyCsv(){ const p=curProfile(); if(!p||!CSV||!CSV.plan) return; CSV.p
 function afterRender(r){ if(r.parts[0]==="student" && r.parts[1]==="new"){} }
 if(!state.activeId && state.profiles[0]) state.activeId=state.profiles[0].id;
 render();
-if("serviceWorker" in navigator && location.protocol==="https:"){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+if("serviceWorker" in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
 
 </script>
 </body>
