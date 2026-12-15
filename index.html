@@ -22,7 +22,10 @@ h1,h2,h3{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,seri
 h1{font-size:1.6rem}h2{font-size:1.35rem}h3{font-size:1.1rem}
 a{color:var(--green2)}
 button,select,input,textarea{font:inherit;color:inherit}
-.top{position:sticky;top:0;z-index:20;background:var(--green);color:var(--green-ink);padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.top{position:sticky;top:0;z-index:20;background:var(--green);color:var(--green-ink);padding:calc(env(safe-area-inset-top, 0px) + 58px) 12px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+a.toolkit-home{position:fixed;z-index:10000;top:calc(env(safe-area-inset-top, 0px) + 6px);left:calc(env(safe-area-inset-left, 0px) + 8px);display:inline-flex;align-items:center;justify-content:center;height:44px;min-height:44px;padding:0 14px;border-radius:999px;background:rgba(16,18,16,.82);color:#fff;text-decoration:none;font:600 15px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 8px rgba(0,0,0,.28)}
+a.toolkit-home:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#app>main:first-child{padding-top:calc(env(safe-area-inset-top, 0px) + 64px)}
 .top .brand{display:flex;flex-direction:column;line-height:1.1;margin-right:auto;text-decoration:none;color:inherit}
 .top .brand b{font-family:"Iowan Old Style",Georgia,serif;font-size:1.2rem}
 .top .brand small{opacity:.8;font-size:.75rem}
@@ -175,6 +178,7 @@ details.card[open]>summary::before{transform:rotate(90deg)}
 </style>
 </head>
 <body>
+<a class="toolkit-home no-print" href="https://generalhype718.github.io/">⌂ Toolkit</a>
 <div id="app"><main><p style="padding:20px">Loading CFI Navigator… If this stays, JavaScript is disabled.</p></main></div>
 <script src="scenario-triage.js"></script>
 <script>

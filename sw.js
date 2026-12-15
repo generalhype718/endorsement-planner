@@ -1,6 +1,6 @@
 /* Cache only Navigator's own versioned shell, not sibling tools or FAA pages. */
 const PREFIX = "cfi-navigator-";
-const CACHE = PREFIX + "v6";
+const CACHE = PREFIX + "v7";
 const SCOPE = new URL(self.registration.scope);
 const FILES = ["./", "./index.html", "./scenario-triage.js", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
