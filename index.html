@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%231f4d3a%22/><text x=%2216%22 y=%2223%22 font-family=%22Arial%22 font-size=%2218%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22%23fff%22>E</text></svg>">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Endorsement Planner</title>
 <style>
@@ -103,7 +104,7 @@ footer{color:var(--muted);font-size:12.5px;margin-top:14px}
 </main>
 <script>
 const AC = {"A.1": {"t": "Prerequisites for practical test: 14 CFR § 61.39(a)(6)(i) and (ii).", "x": "I certify that [First name, MI, Last name] has received and logged training time within 2 calendar months preceding the month of application in preparation for the practical test and they are prepared for the required practical test for the issuance of [applicable] certificate."}, "A.2": {"t": "Review of deficiencies identified on airman knowledge test: 14 CFR § 61.39(a)(6)(iii), as required.", "x": "I certify that [First name, MI, Last name] has demonstrated satisfactory knowledge of the subject areas in which they were deficient on the [applicable] airman knowledge test."}, "A.3": {"t": "Pre-solo aeronautical knowledge: 14 CFR § 61.87(b).", "x": "I certify that [First name, MI, Last name] has satisfactorily completed the pre-solo knowledge test of 14 CFR § 61.87(b) for the [make and model (M/M)] aircraft."}, "A.4": {"t": "Pre-solo flight training: 14 CFR § 61.87(c)(1) and (2).", "x": "I certify that [First name, MI, Last name] has received and logged pre-solo flight training for the maneuvers and procedures that are appropriate to the [M/M] aircraft. I have determined they have demonstrated satisfactory proficiency and safety on the maneuvers and procedures required by 14 CFR § 61.87 in this or similar make and model of aircraft to be flown."}, "A.6": {"t": "Solo flight (first 90-calendar-day period): 14 CFR § 61.87(n).", "x": "I certify that [First name, MI, Last name] has received the required training to qualify for solo flying. I have determined they meet the applicable requirements of 14 CFR § 61.87(n) and are proficient to make solo flights in [M/M]."}, "A.7": {"t": "Solo flight (each additional 90-calendar-day period): 14 CFR § 61.87(p).", "x": "I certify that [First name, MI, Last name] has received the required training to qualify for solo flying. I have determined that they meet the applicable requirements of 14 CFR § 61.87(p) and are proficient to make solo flights in [M/M]."}, "A.9": {"t": "Solo cross-country flight: 14 CFR § 61.93(c)(1) and (2).", "x": "I certify that [First name, MI, Last name] has received the required solo cross-country training. I find they have met the applicable requirements of 14 CFR § 61.93 and are proficient to make solo cross-country flights in a [M/M] aircraft, [aircraft category]."}, "A.10": {"t": "Solo cross-country flight: 14 CFR § 61.93(c)(3).", "x": "I have reviewed the cross-country planning of [First name, MI, Last name]. I find the planning and preparation to be correct to make the solo flight from [origination airport] to [origination airport] via [route of flight] with landings at [names of the airports] in a [M/M] aircraft on [date]. [List any applicable conditions or limitations.]"}, "A.14": {"t": "Endorsement of U.S. citizenship recommended by the Transportation Security Administration (TSA): 49 CFR § 1552.15(c).", "x": "I certify that [First name, MI, Last name] has presented me a [type of document presented, such as a U.S. birth certificate or U.S. passport, and the relevant control or sequential number on the document, if any] establishing that they are a U.S. citizen or national in accordance with 49 CFR § 1552.7(a)."}, "A.36": {"t": "Aeronautical knowledge test: 14 CFR §§ 61.35(a)(1), 61.103(d), and 61.105.", "x": "I certify that [First name, MI, Last name] has received the required training in accordance with 14 CFR § 61.105. I have determined they are prepared for the [name of] knowledge test."}, "A.37": {"t": "Flight proficiency/practical test: 14 CFR §§ 61.103(f), 61.107(b), and 61.109.", "x": "I certify that [First name, MI, Last name] has received the required training in accordance with 14 CFR §§ 61.107 and 61.109. I have determined they are prepared for the [name of] practical test."}, "A.38": {"t": "Aeronautical knowledge test: 14 CFR §§ 61.35(a)(1), 61.123(c), and 61.125.", "x": "I certify that [First name, MI, Last name] has received the required training of 14 CFR § 61.125. I have determined that they are prepared for the [name of] knowledge test."}, "A.39": {"t": "Flight proficiency/practical test: 14 CFR §§ 61.123(e), 61.127, and 61.129.", "x": "I certify that [First name, MI, Last name] has received the required training of 14 CFR §§ 61.127 and 61.129. I have determined that they are prepared for the [name of] practical test."}, "A.42": {"t": "Aeronautical knowledge test: 14 CFR §§ 61.35(a)(1) and 61.65(a) and (b).", "x": "I certify that [First name, MI, Last name] has received the required training of 14 CFR § 61.65(b). I have determined that they are prepared for the Instrument–[airplane, helicopter, or powered-lift] knowledge test."}, "A.43": {"t": "Flight proficiency/practical test: 14 CFR § 61.65(a)(6).", "x": "I certify that [First name, MI, Last name] has received the required training of 14 CFR § 61.65(c) and (d). I have determined they are prepared for the Instrument–[airplane, helicopter, or powered-lift] practical test."}, "A.44": {"t": "Prerequisites for instrument practical tests: 14 CFR § 61.39(a).", "x": "I certify that [First name, MI, Last name] has received and logged the required flight time/training of 14 CFR § 61.39(a) in preparation for the practical test within 2 calendar months preceding the date of the test and has satisfactory knowledge of the subject areas in which they were shown to be deficient by the FAA Airman Knowledge Test Report. I have determined they are prepared for the Instrument–[airplane, helicopter, or powered-lift] practical test."}, "A.45": {"t": "Fundamentals of instructing knowledge test: 14 CFR § 61.183(d).", "x": "I certify that [First name, MI, Last name] has received the required fundamentals of instruction training of 14 CFR § 61.185(a)(1). I have determined that they are prepared for the Fundamentals of Instructing knowledge test."}, "A.46": {"t": "Flight instructor aeronautical knowledge test: 14 CFR § 61.183(f).", "x": "I certify that [First name, MI, Last name] has received the required training of 14 CFR § 61.185(a)[(2) or (3) (as appropriate to the flight instructor rating sought)]. I have determined that they are prepared for the [name of] knowledge test."}, "A.47": {"t": "Flight instructor ground and flight proficiency/practical test: 14 CFR § 61.183(g).", "x": "I certify that [First name, MI, Last name] has received the required training of 14 CFR § 61.187(b). I have determined that they are prepared for the certificated flight instructor – [aircraft category and class] practical test."}, "A.48": {"t": "Flight instructor certificate with instrument–(category/class) rating/practical test: 14 CFR §§ 61.183(g) and 61.187(a) and (b)(7).", "x": "I certify that [First name, MI, Last name] has received the required certificated flight instructor - instrument training of 14 CFR § 61.187(b)(7). I have determined they are prepared for the certificated flight instructor - instrument–[airplane, helicopter, or powered-lift] practical test."}, "A.49": {"t": "Spin training: 14 CFR § 61.183(i)(1).", "x": "I certify that [First name, MI, Last name] has received the required training of 14 CFR § 61.183(i) in [an airplane, a glider]. I have determined that they are competent and possess instructional proficiency in stall awareness, spin entry, spins, and spin recovery procedures."}, "A.69": {"t": "Completion of a flight review: 14 CFR § 61.56(a) and (c).", "x": "I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has satisfactorily completed a flight review of 14 CFR § 61.56(a) on [date]."}, "A.72": {"t": "To act as PIC in a complex airplane: 14 CFR § 61.31(e).", "x": "I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has received the required training of 14 CFR § 61.31(e) in a [M/M] complex airplane. I have determined that they are proficient in the operation and systems of a complex airplane."}, "A.73": {"t": "To act as PIC in a high-performance airplane: 14 CFR § 61.31(f).", "x": "I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has received the required training of 14 CFR § 61.31(f) in a [M/M] high-performance airplane. I have determined that they are proficient in the operation and systems of a high-performance airplane."}, "A.74": {"t": "To act as PIC in a pressurized aircraft capable of high-altitude operations: 14 CFR § 61.31(g).", "x": "I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has received the required training of 14 CFR § 61.31(g) in a [M/M] pressurized aircraft. I have determined that they are proficient in the operation and systems of a pressurized aircraft."}, "A.75": {"t": "To act as PIC in a tailwheel airplane: 14 CFR § 61.31(i).", "x": "I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has received the required training of 14 CFR § 61.31(i) in a [M/M] of tailwheel airplane. I have determined that they are proficient in the operation of a tailwheel airplane."}, "A.76": {"t": "To act as PIC of an aircraft in solo operations when the pilot does not hold an appropriate category/class rating: 14 CFR § 61.31(d)(2).", "x": "I certify that [First name, MI, Last name] has received the training as required by 14 CFR § 61.31(d)(2) to serve as a pilot in command in a [specific category and class] of aircraft. I have determined that they are prepared to solo that [M/M] aircraft. Limitations: [optional]."}, "A.78": {"t": "Additional aircraft category or class rating (other than ATP): 14 CFR § 61.63(b) or (c).", "x": "I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has received the required training for an additional [aircraft category/class rating]. I have determined that they are prepared for the [name of] practical test for the addition of a [name of specific aircraft category/class/type] type rating."}};
-const S = {cert:'private', cls:'RH', ir:false, goal:'ppl', tw:{fr:false,hp:false,cx:false,tw:false,ha:false,vfr:false}, credit:null};
+const S = {cert:'private', cls:'RH', ir:false, goal:'ppl', tw:{fr:false,hp:false,cx:false,tw:false,ha:false,vfr:false}, credit:null, cfiap:false};
 const CERTS=[['none','Student / None'],['private','Private'],['commercial','Commercial'],['atp','ATP']];
 const CLS=[['none','None'],['ASEL','ASEL'],['AMEL','AMEL'],['RH','Helicopter (RH)'],['GL','Glider']];
 const GOALS=[['ppl','Private ASEL'],['cpl','Commercial ASEL'],['ir','Instrument Airplane'],['amel','Commercial AMEL'],['cfi','CFI Initial'],['cfii','CFII'],['mei','MEI'],['solo','Standalone Endorsement']];
@@ -130,7 +131,6 @@ function pills(el, items, isOn, onTap, cls){
   el.appendChild(b);
  });
 }
-function airplane(){return S.cls==='ASEL'||S.cls==='AMEL';}
 function ratedPilot(){return S.cert!=='none' && S.cls!=='none';}
 // classify path
 function path(){
@@ -155,7 +155,8 @@ function path(){
   return {kind:'category', target:'AMEL', level:'cpl'};
  }
  if(g==='ir'){
-  if(S.ir) return {kind:'has', msg:'Instrument Rated is on: already holds an instrument rating. Adding instrument-airplane when an instrument rating is already held: verify with your DPE.'};
+  if(irAirplane()) return {kind:'has', msg:(S.cert==='atp'&&!S.ir?'An ATP certificate with an airplane rating already includes instrument privileges.':'Already holds an instrument-airplane rating.')};
+  if(irOther()) return {kind:'ir', ih:true, needAirplane:true};
   if(!airplane()) return {kind:'ir', needAirplane:true};
   return {kind:'ir'};
  }
@@ -169,7 +170,11 @@ function path(){
   return {kind:'cfii'};
  }
 }
-function creditOn(p){ if(S.credit!==null) return S.credit; return p.kind==='category'; }
+function creditOn(p){ if(S.credit!==null) return S.credit; return p.kind==='category' && S.cls!=='GL'; }
+function airplane(){return S.cls==='ASEL'||S.cls==='AMEL';}
+// Instrument Rated counts as Instrument-Airplane only when the certificate has an airplane rating; ATP airplane includes instrument privileges.
+function irAirplane(){ return airplane() && (S.ir || S.cert==='atp'); }
+function irOther(){ return S.ir && !airplane(); }
 
 // ---------- endorsement helpers ----------
 function E(code, when, opt){return {code, when:when||'', opt:!!opt};}
@@ -198,7 +203,7 @@ const B129=[
  'One 2-hour day XC in a single-engine airplane, more than 100 NM straight-line (61.129(a)(3)(iii))',
  'One 2-hour night XC in a single-engine airplane, more than 100 NM straight-line (61.129(a)(3)(iv))',
  '3 h checkride prep in a single-engine airplane within the 2 calendar months before the test (61.129(a)(3)(v))',
- '10 h solo (or PIC duties with instructor aboard) in a single-engine airplane (61.129(a)(4)) — covered by the 50 h solo PIC',
+ '10 h solo (or PIC duties with instructor aboard) in a single-engine airplane (61.129(a)(4))',
  'Within it: 300 NM solo XC, 3 points, one leg at least 250 NM from departure (61.129(a)(4)(i))',
  'Within it: 5 h night VFR with 10 towered takeoffs and landings (61.129(a)(4)(ii))',
  'Airplane lines: 50 h in airplanes, 50 h PIC in airplanes, 10 h PIC XC in airplanes (61.129(a)(1), (a)(2))'];
@@ -275,6 +280,7 @@ function build(){
  if(p.kind==='category'||p.kind==='class'){
   const cat=p.kind==='category', tgt=p.target, lvl=p.level==='ppl'?'Private':'Commercial';
   const sub=p.level==='ppl'?'(b)':'(b)';
+  const glider=cat && S.cls==='GL';
   title=lvl.toUpperCase()+' PILOT ADDING AN ADDITIONAL '+(cat?'CATEGORY':'CLASS');
   example=CERTN[S.cert]+' '+NAME[S.cls]+' → '+lvl+' '+(tgt==='ASEL'?'Airplane (ASEL)':'Multiengine (AMEL)');
   const ref=cat?'61.63(b)':'61.63(c)';
@@ -282,58 +288,74 @@ function build(){
    if(cred){
     bottom = p.level==='ppl' ? '30 hrs minimum in '+tgt+' (20 dual + 10 solo)' : '70 hrs minimum in '+tgt+(S.goal==='cpl'?' — skip Private ASEL to save a checkride':'')+' (20 dual + 50 solo PIC)';
    } else {
-    bottom = p.level==='ppl' ? 'Full 61.109(a): 40 hrs total flight time, incl. 20 dual + 10 solo in '+tgt : 'Full 61.129(a): 250 hrs total time, incl. 20 dual + 50 airplane PIC';
+    bottom = p.level==='ppl' ? 'Full 61.109(a): 40 hrs total flight time, incl. 20 dual + 10 solo in '+tgt : (glider ? 'Full 61.129(a): 250 hrs total time + 100 hrs powered (glider time is unpowered), incl. 20 dual + 50 airplane PIC' : 'Full 61.129(a): 250 hrs total time, incl. 20 dual + 50 airplane PIC');
    }
    if(p.level==='ppl') bd=breakdown('Show 61.109(a) breakdown', (cred?['Total-time line: the 40 h is flight time; the other-category time covers it (61.109(a)) — uncheck “Has 40+ hrs” to see the full note']:['40 h total flight time (61.109(a))']).concat(B109).concat(['All 20 h dual, 10 h solo and each 61.109(a) item must be in airplanes; other-category time counts only toward the 40 h total.']));
-   else bd=breakdown('Show 61.129(a) breakdown', (cred?['Total, powered, PIC and PIC XC lines: covered by the other-category time (61.129(a), (a)(1), (a)(2)) — uncheck “Has 250+ hrs” to see all lines']:B129ALL.slice(0,3)).concat(B129.slice(cred?0:0)));
+   else bd=breakdown('Show 61.129(a) breakdown', (glider?(cred?['250 h total flight time: covered by glider time (61.129(a))']:['250 h total flight time as a pilot (61.129(a))']).concat(['100 h in powered aircraft, 50 h of it in airplanes (61.129(a)(1)) — glider time is unpowered and does NOT count here','100 h PIC, incl. 50 h in airplanes and 50 h XC (10 h in airplanes) (61.129(a)(2))']):(cred?['Total, powered, PIC and PIC XC lines: covered by the other-category time (61.129(a), (a)(1), (a)(2)) — uncheck “Has 250+ hrs” to see all lines']:B129ALL.slice(0,3))).concat(B129.map((x,i)=>i===6?x+' — covered by the 50 h solo PIC':x)));
   } else {
    bottom='No minimum hours (train to proficiency) (61.63(c)(3))';
   }
-  written='<span class="yn no">NO</span> — 14 CFR § '+(cat?'61.63(b)(4)':'61.63(c)(4)');
+  if(glider) written='<span class="yn yes">YES</span> — '+(p.level==='ppl'?'Private Pilot Airplane':'Commercial Pilot Airplane')+' knowledge test: 14 CFR § 61.63(b)(4) does <b>not</b> exempt glider ratings (only airplane, rotorcraft, powered-lift, weight-shift-control, powered parachute, or airship).';
+  else written='<span class="yn no">NO</span> — 14 CFR § '+(cat?'61.63(b)(4)':'61.63(c)(4)');
   pathLine='61.63'+(cat?'(b)':'')+(cat?' additional category':' additional class')+' rating: training + instructor endorsement, then practical test.';
+  if(glider) ends.push(E(p.level==='ppl'?'A.36':'A.38', (p.level==='ppl'?'Private':'Commercial')+' Pilot Airplane knowledge test'));
   if(cat) ends.push(E('A.76','Solo PIC in the new category, before solo (61.31(d)(2))'));
   else ends.push(E('A.76','Only if they will fly the new class solo before the rating (61.31(d)(2))', true));
   aircraftEnds(ends);
   ends.push(E('A.78','Practical test for the additional '+(cat?'category':'class')+' ('+ref+')'));
   ends.push(E('A.1','Practical test prerequisites (61.39(a)(6)(i) and (ii))'));
+  if(glider) ends.push(E('A.2','Only if deficient on the knowledge test', true));
   frEnd(ends);
+  if(glider) traps.push('<span class="tag">Glider</span>Glider time is flight time, but a glider certificate can be earned with as little as '+(p.level==='ppl'?'10':'25')+' h, so the “Has '+(p.level==='ppl'?'40+':'250+')+' hrs” credit starts <b>off</b> for glider pilots. Check the logbook.'+(p.level!=='ppl'?' Gliders are unpowered: glider time does <b>not</b> count toward the 100 h in powered aircraft (61.129(a)(1)); they still need 100 h powered, at least 50 h in airplanes.':''));
   if(cat){
    traps.push('<span class="tag">Category ≠ class</span>A category add is not a class add: the “no minimum hours” rule of 61.63(c)(3) does not apply. The full '+(p.level==='ppl'?'61.109(a)':'61.129(a)')+' experience is required (61.63(b)(1)).');
    traps.push(frTrap(S.tw.fr, craft));
    traps.push('<span class="tag info">PIC time</span>During dual in the new category they are not rated, so they cannot log PIC (61.51(e)(1)(i)); solo time as sole occupant counts (61.51(e)(1)(ii)).');
-   if(p.level!=='ppl') traps.push('<span class="tag info">Cheapest path</span>Go straight to Commercial '+tgt+': no Private '+tgt+' checkride first, and no knowledge test (61.63(b)(4)).');
+   if(p.level!=='ppl') traps.push(glider?'<span class="tag info">Cheapest path</span>Go straight to Commercial '+tgt+': no Private '+tgt+' checkride first. The Commercial Airplane knowledge test is still required, because 61.63(b)(4) does not exempt glider ratings.':'<span class="tag info">Cheapest path</span>Go straight to Commercial '+tgt+': no Private '+tgt+' checkride first, and no knowledge test (61.63(b)(4)).');
   } else {
    traps.push('<span class="tag info">Class add</span>No specified training time (61.63(c)(3)); train to proficiency, then practical test.');
   }
-  if(p.level!=='ppl' && !S.ir){
+  if(p.level!=='ppl' && !irAirplane()){
    if(S.tw.vfr) traps.push('<span class="tag">61.133(b)</span><b>Day VFR / no passengers for hire:</b> 61.133(b) only limits carrying <b>passengers</b> for hire on cross-country flights over 50 NM or at night. No Instrument Airplane rating is needed for day-VFR pipeline patrol (property, not passengers).');
-   else traps.push('<span class="tag info">61.133(b)</span>Without an instrument rating in the same category and class, the commercial airplane rating carries the 61.133(b) limitation: no passengers for hire on XC flights over 50 NM or at night.');
+   else traps.push('<span class="tag info">61.133(b)</span>Without an instrument rating in the same category and class, the commercial airplane rating carries the 61.133(b) limitation: no passengers for hire on XC flights over 50 NM or at night.'+(irOther()?' An instrument-<b>helicopter</b> rating does not remove it: 61.133(b) requires an instrument rating in the same category and class (airplane).':''));
   }
   if(S.tw.hp) traps.push('<span class="tag">High-perf</span>More than 200 hp (e.g., Cessna 182): high-performance training and endorsement A.73 before acting as PIC, including solo (61.31(f)).');
   traps.push(medTrap(p.level==='ppl'?'private':'commercial'));
   return {title, example, bottom, bd, written, ends, traps, pathLine, held, goalN, regsList:[ref,'61.31','61.56']};
  }
  if(p.kind==='upgrade'){
-  title='UPGRADING TO A COMMERCIAL CERTIFICATE';
+  const same=S.cls===p.target, amel=p.target==='AMEL', newCat=!same && !airplane();
+  title= amel && S.cls==='ASEL' ? 'COMMERCIAL CERTIFICATE · NEW CLASS (AMEL) AT A NEW LEVEL' : 'UPGRADING TO A COMMERCIAL CERTIFICATE';
   example=held+' → '+goalN;
-  const same=S.cls===p.target;
-  bottom=same?'Meet 61.129('+ (p.target==='AMEL'?'b':'a') +') experience for Commercial '+p.target:'Commercial in a new category: full 61.129 experience in that category'+(p.note?' · '+p.note:'');
-  bd=breakdown('Show 61.129 breakdown', p.target==='AMEL'?['Commercial AMEL: 61.129(b) — 250 h total, 50 h in airplanes, 20 h training, 10 h solo or PIC duties in a multiengine airplane']:B129ALL);
+  if(same) bottom='Meet 61.129('+(amel?'b':'a')+') experience for Commercial '+p.target;
+  else if(amel && S.cls==='ASEL') bottom='New class (AMEL) at a new certificate level: meet the full 61.129(b) multiengine commercial experience + Commercial written test. Commercial ASEL is NOT required first: 61.123(h) only requires at least a Private Pilot certificate.';
+  else if(amel && S.cls==='AMEL') bottom='Meet 61.129(b) experience for Commercial AMEL';
+  else bottom='Commercial in a new category: full 61.129('+(amel?'b':'a')+') experience in '+p.target+' (includes the solo/PIC time in that category)';
+  bd=breakdown('Show 61.129 breakdown', amel?['Commercial AMEL: 61.129(b) — 250 h total, 50 h in airplanes, 20 h training, 10 h solo or PIC duties in a multiengine airplane']:B129ALL);
   written='<span class="yn yes">YES</span> — commercial knowledge test, 14 CFR § 61.123(d)';
-  ends.push(E('A.38'));ends.push(E('A.39'));ends.push(E('A.1'));ends.push(E('A.2','Only if deficient on the knowledge test',true));
+  ends.push(E('A.38'));ends.push(E('A.39'));
+  if(newCat) ends.push(E('A.76','Solo PIC in the airplane, before solo (61.31(d)(2))'));
+  if(amel && !same && S.cls!=='AMEL') ends.push(E('A.76','Only if soloing the multiengine airplane before the checkride (61.31(d)(2))', true));
+  ends.push(E('A.1'));ends.push(E('A.2','Only if deficient on the knowledge test',true));
   aircraftEnds(ends); frEnd(ends);
-  if(!S.ir) traps.push(S.tw.vfr?'<span class="tag">61.133(b)</span><b>Day VFR / no passengers for hire:</b> 61.133(b) only limits carrying <b>passengers</b> for hire on cross-country flights over 50 NM or at night. No Instrument Airplane rating is needed for day-VFR pipeline patrol.':'<span class="tag info">61.133(b)</span>Without an instrument-airplane rating the commercial airplane certificate carries the 61.133(b) limitation.');
-  if(S.goal==='amel' && p.target==='AMEL') traps.push('<span class="tag info">Complex</span>The commercial AMEL checkride is flown in a multiengine airplane; complex (A.72) applies before acting as PIC if the airplane is complex.');
+  if(newCat){
+   traps.push(frTrap(S.tw.fr, craft));
+   traps.push('<span class="tag info">PIC time</span>During dual in the airplane they are not rated, so they cannot log PIC (61.51(e)(1)(i)); solo time as sole occupant counts (61.51(e)(1)(ii)).');
+   if(S.cls==='GL') traps.push('<span class="tag">Glider</span>Glider time is unpowered: it does not count toward the 100 h in powered aircraft (61.129(a)(1)); they still need 100 h powered, at least 50 h in airplanes.');
+  }
+  if(!irAirplane()) traps.push(S.tw.vfr?'<span class="tag">61.133(b)</span><b>Day VFR / no passengers for hire:</b> 61.133(b) only limits carrying <b>passengers</b> for hire on cross-country flights over 50 NM or at night. No Instrument Airplane rating is needed for day-VFR pipeline patrol.':'<span class="tag info">61.133(b)</span>Without an instrument-airplane rating the commercial airplane certificate carries the 61.133(b) limitation.'+(irOther()?' An instrument-<b>helicopter</b> rating does not remove it: 61.133(b) requires an instrument rating in the same category and class (airplane).':''));
+  if(S.goal==='amel' && amel) traps.push('<span class="tag info">Complex</span>The commercial AMEL checkride is flown in a multiengine airplane; complex (A.72) applies before acting as PIC if the airplane is complex.');
   traps.push(medTrap('commercial'));
   return {title, example, bottom, bd, written, ends, traps, held, goalN, regsList:['61.123','61.129','61.133']};
  }
  if(p.kind==='ir'){
   title='INSTRUMENT RATING · AIRPLANE';
   example=held+' → Instrument Airplane';
-  bottom=p.needAirplane?'Needs an airplane rating first: at least a private certificate with an airplane rating (61.65(a)(1))':'61.65(d): 50 h XC PIC (10 in airplane) + 40 h instrument (15 h from CFII)';
+  bottom=p.ih?'Instrument-Helicopter is not Instrument-Airplane. They must hold (or concurrently get) an airplane rating (61.65(a)(1)), then pass the instrument-airplane practical test with no additional knowledge test (61.65(a)(7)).':p.needAirplane?'Needs an airplane rating first: at least a private certificate with an airplane rating (61.65(a)(1))':'61.65(d): 50 h XC PIC (10 in airplane) + 40 h instrument (15 h from CFII)';
   bd=breakdown('Show 61.65(d) breakdown', B65);
-  written='<span class="yn yes">YES</span> — instrument knowledge test, 14 CFR § 61.65(a)(7)';
-  ends.push(E('A.42'));ends.push(E('A.43'));ends.push(E('A.44'));
+  written=p.ih?'<span class="yn no">NO</span> — already holds an instrument rating, 14 CFR § 61.65(a)(7)':'<span class="yn yes">YES</span> — instrument knowledge test, 14 CFR § 61.65(a)(7)';
+  if(!p.ih) ends.push(E('A.42'));
+  ends.push(E('A.43'));ends.push(E('A.44'));
   aircraftEnds(ends); frEnd(ends);
   traps.push('<span class="tag info">Instructor</span>Instrument training for an instrument rating must be given by a CFII (61.195(c)).');
   traps.push(medTrap('private'));
@@ -341,12 +363,18 @@ function build(){
  }
  if(p.kind==='cfi'||p.kind==='mei'){
   const t=p.target;
-  title=p.kind==='cfi'?'FLIGHT INSTRUCTOR · INITIAL CFI (ASEL)':'FLIGHT INSTRUCTOR · MEI';
+  title=p.kind==='cfi'?'FLIGHT INSTRUCTOR · INITIAL CFI (ASEL)':(S.cfiap?'FLIGHT INSTRUCTOR · MEI ADDED TO CFI-AIRPLANE':'FLIGHT INSTRUCTOR · MEI');
   example=held+' → '+goalN;
   bottom=p.ratedTarget?'No minimum training hours: train to proficiency · 15 h PIC in '+t+' required (61.183(j))':'Not rated in '+t+' yet: add Commercial '+t+' first (61.183(c)(1))';
-  written='<span class="yn yes">YES</span> — FOI (unless exempt, 61.183(e)) + flight instructor knowledge test, 14 CFR § 61.183(f)';
-  ends.push(E('A.45','Unless exempt under 61.183(e)', true));ends.push(E('A.46'));ends.push(E('A.47'));
+  const meiAdd=p.kind==='mei' && S.cfiap;
+  if(meiAdd) written='<span class="yn no">NO</span> — a CFI-Airplane adding MEI takes no knowledge test (FAA Order 8900.1: no knowledge test for an instructor adding a single-engine or multiengine class rating)';
+  else written='<span class="yn yes">YES</span> — FOI (unless exempt, 61.183(e)) + flight instructor knowledge test, 14 CFR § 61.183(f)';
+  if(!meiAdd){ ends.push(E('A.45','Unless exempt under 61.183(e)', true));ends.push(E('A.46')); }
+  ends.push(E('A.47'));
   if(p.kind==='cfi') ends.push(E('A.49','Spin training (61.183(i))'));
+  if(p.kind==='mei' && !meiAdd) ends.push(E('A.49','Spin training: required even for an initial instructor certificate in multiengine airplane (61.183(i); AC 61-65K ¶26.1)'));
+  if(meiAdd) traps.push('<span class="tag info">Already CFI-Airplane</span>Adding MEI to an existing CFI-Airplane: no knowledge test and no spin endorsement retake. Turn off “Already holds CFI-Airplane” if this is an initial MEI.');
+  else if(p.kind==='mei') traps.push('<span class="tag info">Initial MEI</span>Initial MEI (no prior airplane instructor rating): FOI (unless exempt) + FIA knowledge test, A.46, and the A.49 spin endorsement (AC 61-65K ¶26.1). If they already hold CFI-Airplane, turn on that chip.');
   ends.push(E('A.1'));ends.push(E('A.2','Only if deficient on the knowledge test',true));
   aircraftEnds(ends);
   if(!S.ir) traps.push('<span class="tag">Instrument</span>CFI airplane applicants need an instrument rating appropriate to the rating sought (61.183(c)(2)).');
@@ -358,7 +386,9 @@ function build(){
   title='FLIGHT INSTRUCTOR · CFII';
   example=held+' → CFII';
   bottom='No minimum training hours: train to proficiency · must hold an instrument rating (61.183(c)(2))';
-  written='<span class="yn">Depends</span> — no FOI retake if already a flight or ground instructor (61.183(e)(1)); FIA knowledge test rules in 61.183(f)';
+  written='<span class="yn yes">YES</span> — Flight Instructor Instrument (FII) knowledge test, 14 CFR § 61.183(f) (or AIF if already an instrument instructor in another category). '+(S.cfiap?'FOI not required: already a flight or ground instructor (61.183(e)(1)).':'FOI only if not already a flight or ground instructor (61.183(e)(1)).');
+  if(!S.cfiap) ends.push(E('A.45','Only if not already a flight or ground instructor (61.183(e)(1))', true));
+  ends.push(E('A.46','FII knowledge test (61.183(f))'));
   ends.push(E('A.48'));ends.push(E('A.1'));ends.push(E('A.2','Only if deficient on the knowledge test',true));
   if(!S.ir) traps.push('<span class="tag">Instrument</span>CFII requires an instrument rating (61.183(c)(2)). Turn on “Instrument Rated” if they hold one.');
   traps.push(medTrap('cfi'));
@@ -373,7 +403,8 @@ function render(){
  pills(document.getElementById('cls'), CLS, v=>S.cls===v, v=>{S.cls=v;});
  pills(document.getElementById('ir'), [['ir','Instrument Rated']], ()=>S.ir, ()=>{S.ir=!S.ir;}, 'tog');
  pills(document.getElementById('goal'), GOALS, v=>S.goal===v, v=>{S.goal=v;});
- pills(document.getElementById('tw'), TW, v=>v==='credit'?creditOn(p):S.tw[v], v=>{ if(v==='credit'){S.credit=!creditOn(p);} else S.tw[v]=!S.tw[v]; }, 'tog');
+ const twItems=(S.goal==='mei'||S.goal==='cfii')?TW.concat([['cfiap', S.goal==='mei'?'Already holds CFI-Airplane':'Already a flight or ground instructor']]):TW;
+ pills(document.getElementById('tw'), twItems, v=>v==='credit'?creditOn(p):v==='cfiap'?S.cfiap:S.tw[v], v=>{ if(v==='credit'){S.credit=!creditOn(p);} else if(v==='cfiap'){S.cfiap=!S.cfiap;} else S.tw[v]=!S.tw[v]; }, 'tog');
 
  const a=build();
  let h='<div class="wb-top">Endorsement whiteboard</div>';
