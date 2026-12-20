@@ -196,18 +196,21 @@ const B109=[
  '10 h solo in a single-engine airplane, incl. 5 h solo XC (61.109(a)(5)(i))',
  'One solo XC of 150 NM total, full-stop landings at 3 points, one segment over 50 NM (61.109(a)(5)(ii))',
  '3 solo full-stop takeoffs and landings at a towered airport (61.109(a)(5)(iii))'];
-const B129=[
- '20 h training on the 61.127(b)(1) areas (61.129(a)(3))',
- '10 h instrument training with a view-limiting device, 5 h of it in a single-engine airplane (61.129(a)(3)(i))',
- '10 h in a complex, turbine or TAA airplane (61.129(a)(3)(ii))',
- 'One 2-hour day XC in a single-engine airplane, more than 100 NM straight-line (61.129(a)(3)(iii))',
- 'One 2-hour night XC in a single-engine airplane, more than 100 NM straight-line (61.129(a)(3)(iv))',
- '3 h checkride prep in a single-engine airplane within the 2 calendar months before the test (61.129(a)(3)(v))',
- '10 h solo (or PIC duties with instructor aboard) in a single-engine airplane (61.129(a)(4))',
- 'Within it: 300 NM solo XC, 3 points, one leg at least 250 NM from departure (61.129(a)(4)(i))',
- 'Within it: 5 h night VFR with 10 towered takeoffs and landings (61.129(a)(4)(ii))',
- 'Airplane lines: 50 h in airplanes, 50 h PIC in airplanes, 10 h PIC XC in airplanes (61.129(a)(1), (a)(2))'];
-const B129ALL=['250 h total flight time as a pilot (61.129(a))','100 h in powered aircraft, 50 h of it in airplanes (61.129(a)(1))','100 h PIC, incl. 50 h in airplanes and 50 h XC (10 h in airplanes) (61.129(a)(2))'].concat(B129.slice(0,9));
+// Commercial ASEL: published minimums, not a calculation of hours remaining.
+const ASEL_MIN='Minimums needed (61.129(a)): 250 h total · 100 h powered · 100 h PIC · 50 h cross-country PIC. Compare with the logbook; these hours overlap.';
+const B129ALL=[
+ '250 h of pilot flight time; check allowable device credit separately (61.129(a), 61.129(i))',
+ '100 h in powered aircraft, including 50 h in airplanes (61.129(a)(1))',
+ '100 h PIC, including 50 h PIC in airplanes and 50 h cross-country PIC. At least 10 of the cross-country PIC hours must be in airplanes (61.129(a)(2))',
+ '20 h of training in the applicable single-engine areas of operation (61.129(a)(3), 61.127(b)(1))',
+ '10 h of view-limiting instrument training in the specified skills, including 5 h in a single-engine airplane (61.129(a)(3)(i))',
+ '10 h of training in a qualifying complex, turbine-powered or technically advanced airplane, or a combination. Use aircraft appropriate to land or sea for the rating sought (61.129(a)(3)(ii), 61.129(j))',
+ 'One 2-hour daytime and one 2-hour nighttime cross-country training flight in a single-engine airplane. Each goes more than 100 NM straight-line from original departure (61.129(a)(3)(iii), 61.129(a)(3)(iv))',
+ '3 h of practical-test preparation in a single-engine airplane with an authorized instructor within the 2 calendar months preceding the month of the test (61.129(a)(3)(v))',
+ '10 h in a single-engine airplane under one option: solo, or performing PIC duties with an authorized instructor aboard. Either may count toward the PIC hours above (61.129(a)(4))',
+ 'Within those 10 h: a cross-country of at least 300 NM total with landings at 3 or more points, one at least 250 NM straight-line from original departure. Hawaii exception: the longest segment need only be at least 150 NM straight-line (61.129(a)(4)(i))',
+ 'Within those 10 h: 5 h night VFR with 10 takeoffs and 10 landings at an airport with an operating tower, each landing involving a traffic pattern (61.129(a)(4)(ii))'
+];
 // Commercial AMEL: use this only when the full aeronautical experience rules apply.
 const B129AMEL=[
  'At least 250 h of pilot flight time; verify the logbook and any applicable simulator/training-device credit separately (61.129(b), 61.129(i))',
@@ -302,14 +305,14 @@ function build(){
   if(cat){
    if(tgt==='AMEL'){
     bottom='Commercial AMEL additional category: meet the full 61.129(b) experience checklist. '+AMEL_LOGBOOK;
-   } else if(cred){
-    bottom = p.level==='ppl' ? '30 hrs minimum in '+tgt+' (20 dual + 10 solo)' : '70 hrs minimum in '+tgt+(S.goal==='cpl'?' — skip Private ASEL to save a checkride':'')+' (20 dual + 50 solo PIC)';
+   } else if(p.level==='cpl'){
+    bottom=ASEL_MIN;
    } else {
-    bottom = p.level==='ppl' ? 'Full 61.109(a): 40 hrs total flight time, incl. 20 dual + 10 solo in '+tgt : (glider ? 'Full 61.129(a): 250 hrs total time + 100 hrs powered (glider time is unpowered), incl. 20 dual + 50 airplane PIC' : 'Full 61.129(a): 250 hrs total time, incl. 20 dual + 50 airplane PIC');
+    bottom=cred?'30 hrs minimum in '+tgt+' (20 dual + 10 solo)':'Full 61.109(a): 40 hrs total flight time, incl. 20 dual + 10 solo in '+tgt;
    }
    if(p.level==='ppl') bd=breakdown('Show 61.109(a) breakdown', (cred?['Total-time line: the 40 h is flight time; the other-category time covers it (61.109(a)) — uncheck “Has 40+ hrs” to see the full note']:['40 h total flight time (61.109(a))']).concat(B109).concat(['All 20 h dual, 10 h solo and each 61.109(a) item must be in airplanes; other-category time counts only toward the 40 h total.']));
    else if(tgt==='AMEL') bd=breakdown('Show 61.129(b) breakdown', B129AMEL);
-   else bd=breakdown('Show 61.129(a) breakdown', (glider?(cred?['250 h total flight time: covered by glider time (61.129(a))']:['250 h total flight time as a pilot (61.129(a))']).concat(['100 h in powered aircraft, 50 h of it in airplanes (61.129(a)(1)) — glider time is unpowered and does NOT count here','100 h PIC, incl. 50 h in airplanes and 50 h XC (10 h in airplanes) (61.129(a)(2))']):(cred?['Total, powered, PIC and PIC XC lines: covered by the other-category time (61.129(a), (a)(1), (a)(2)) — uncheck “Has 250+ hrs” to see all lines']:B129ALL.slice(0,3))).concat(B129.map((x,i)=>i===6?x+' — covered by the 50 h solo PIC':x)));
+   else bd=breakdown('Show 61.129(a) breakdown', B129ALL);
   } else {
    bottom='No minimum hours (train to proficiency) (61.63(c)(3))';
   }
@@ -324,7 +327,7 @@ function build(){
   ends.push(E('A.1','Practical test prerequisites (61.39(a)(6)(i) and (ii))'));
   if(glider) ends.push(E('A.2','Only if deficient on the knowledge test', true));
   frEnd(ends);
-  if(glider) traps.push('<span class="tag">Glider</span>Glider time is flight time, but a glider certificate can be earned with as little as '+(p.level==='ppl'?'10':'25')+' h, so the “Has '+(p.level==='ppl'?'40+':'250+')+' hrs” credit starts <b>off</b> for glider pilots. Check the logbook.'+(p.level!=='ppl'?' Gliders are unpowered: glider time does <b>not</b> count toward the 100 h in powered aircraft ('+(tgt==='AMEL'?'61.129(b)(1)':'61.129(a)(1)')+'); they still need 100 h powered, at least 50 h in airplanes.':''));
+  if(glider) traps.push('<span class="tag">Glider</span>Glider time is flight time, but a glider certificate can be earned with as little as '+(p.level==='ppl'?'10':'25')+' h'+(p.level==='cpl'&&tgt==='ASEL'?'. Check the logbook.':', so the “Has '+(p.level==='ppl'?'40+':'250+')+' hrs” credit starts <b>off</b> for glider pilots. Check the logbook.')+(p.level!=='ppl'?' Gliders are unpowered: glider time does <b>not</b> count toward the 100 h in powered aircraft ('+(tgt==='AMEL'?'61.129(b)(1)':'61.129(a)(1)')+'); they still need 100 h powered, at least 50 h in airplanes.':''));
   if(cat){
    traps.push('<span class="tag">Category ≠ class</span>A category add is not a class add: the “no minimum hours” rule of 61.63(c)(3) does not apply. The full '+(p.level==='ppl'?'61.109(a)':tgt==='AMEL'?'61.129(b)':'61.129(a)')+' experience is required (61.63(b)(1)).');
    traps.push(frTrap(S.tw.fr, craft));
@@ -346,11 +349,11 @@ function build(){
   const same=S.cls===p.target, amel=p.target==='AMEL', newCat=!same && !airplane();
   title= amel && S.cls==='ASEL' ? 'COMMERCIAL CERTIFICATE · NEW CLASS (AMEL) AT A NEW LEVEL' : 'UPGRADING TO A COMMERCIAL CERTIFICATE';
   example=held+' → '+goalN;
-  if(same) bottom='Meet 61.129('+(amel?'b':'a')+') experience for Commercial '+p.target;
+  if(!amel) bottom=ASEL_MIN;
   else if(amel && S.cls==='ASEL') bottom='New class (AMEL) at a new certificate level: meet the full 61.129(b) multiengine commercial experience + Commercial written test. Commercial ASEL is NOT required first: 61.123(h) only requires at least a Private Pilot certificate.';
   else if(amel && S.cls==='AMEL') bottom='Meet 61.129(b) experience for Commercial AMEL';
   else bottom='Commercial in a new category: full 61.129('+(amel?'b':'a')+') experience in '+p.target+' (includes the solo/PIC time in that category)';
-  bd=amel?breakdown('Show 61.129(b) breakdown',B129AMEL):breakdown('Show 61.129 breakdown',B129ALL);
+  bd=amel?breakdown('Show 61.129(b) breakdown',B129AMEL):breakdown('Show 61.129(a) breakdown',B129ALL);
   if(amel) traps.push('<span class="tag info">Logbook</span>'+AMEL_LOGBOOK);
   written='<span class="yn yes">YES</span> — commercial knowledge test, 14 CFR § 61.123(d)';
   ends.push(E('A.38'));ends.push(E('A.39'));
@@ -427,7 +430,7 @@ function render(){
  pills(document.getElementById('cls'), CLS, v=>S.cls===v, v=>{S.cls=v;});
  pills(document.getElementById('ir'), [['ir','Instrument Rated']], ()=>S.ir, ()=>{S.ir=!S.ir;}, 'tog');
  pills(document.getElementById('goal'), GOALS, v=>S.goal===v, v=>{S.goal=v;});
- const twItems=TW.slice();
+ const twItems=(p.target==='ASEL' && p.level==='cpl' && (p.kind==='category'||p.kind==='upgrade'))?TW.filter(([v])=>v!=='credit'):TW.slice();
  if(S.goal==='mei'||S.goal==='cfii') twItems.push(['foiCert','Holds a flight or ground instructor certificate (FOI exemption)']);
  if(S.goal==='mei') twItems.push(['cfiap','Holds airplane single-engine on flight instructor certificate']);
  pills(document.getElementById('tw'), twItems, v=>v==='credit'?creditOn(p):v==='cfiap'||v==='foiCert'?S[v]:S.tw[v], v=>{ if(v==='credit'){S.credit=!creditOn(p);} else if(v==='cfiap'||v==='foiCert'){S[v]=!S[v];} else S.tw[v]=!S.tw[v]; }, 'tog');
