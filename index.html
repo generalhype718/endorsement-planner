@@ -208,6 +208,21 @@ const B129=[
  'Within it: 5 h night VFR with 10 towered takeoffs and landings (61.129(a)(4)(ii))',
  'Airplane lines: 50 h in airplanes, 50 h PIC in airplanes, 10 h PIC XC in airplanes (61.129(a)(1), (a)(2))'];
 const B129ALL=['250 h total flight time as a pilot (61.129(a))','100 h in powered aircraft, 50 h of it in airplanes (61.129(a)(1))','100 h PIC, incl. 50 h in airplanes and 50 h XC (10 h in airplanes) (61.129(a)(2))'].concat(B129.slice(0,9));
+// Commercial AMEL: use this only when the full aeronautical experience rules apply.
+const B129AMEL=[
+ 'At least 250 h of pilot flight time; verify the logbook and any applicable simulator/training-device credit separately (61.129(b), 61.129(i))',
+ '100 h in powered aircraft, including 50 h in airplanes (61.129(b)(1))',
+ '100 h PIC, including 50 h in airplanes and 50 h cross-country PIC; at least 10 of those cross-country hours must be in airplanes (61.129(b)(2))',
+ '20 h of training in the applicable multiengine areas of operation (61.129(b)(3), 61.127(b)(2))',
+ '10 h of instrument training with a view-limiting device, including attitude, partial panel, unusual-attitude recovery, and intercepting/tracking navigation systems. At least 5 of the 10 h must be in a multiengine airplane (61.129(b)(3)(i))',
+ '10 h of training in a multiengine complex or turbine-powered airplane. A TAA does not qualify merely by being a TAA (61.129(b)(3)(ii))',
+ 'One daytime and one nighttime cross-country training flight in a multiengine airplane. Each must last 2 h and go more than 100 NM straight-line from the original departure point (61.129(b)(3)(iii), 61.129(b)(3)(iv))',
+ '3 h of practical-test preparation in a multiengine airplane with an authorized instructor within the 2 calendar months preceding the month of the test (61.129(b)(3)(v))',
+ 'Complete 10 h under one option: solo in a multiengine airplane, or performing PIC duties in one with an authorized instructor. Either option may count toward the PIC requirement in (b)(2); verify the logbook (61.129(b)(4))',
+ 'Within that 10 h: one cross-country of at least 300 NM total with landings at 3 or more points, one at least 250 NM straight-line from original departure. In Hawaii, the longest segment need only be at least 150 NM straight-line (61.129(b)(4)(i))',
+ 'Within that 10 h: 5 h night VFR with 10 takeoffs and 10 landings at an airport with an operating tower; each landing must include a traffic pattern (61.129(b)(4)(ii))'
+];
+const AMEL_LOGBOOK='Verify actual total, powered, PIC, cross-country and multiengine training time separately. The total-hours toggle does not establish these requirements.';
 const B65=[
  '50 h cross-country PIC, 10 h of it in an airplane (61.65(d)(1))',
  '40 h actual or simulated instrument time, 15 h from an instrument-airplane instructor (61.65(d)(2))',
@@ -285,12 +300,15 @@ function build(){
   example=CERTN[S.cert]+' '+NAME[S.cls]+' → '+lvl+' '+(tgt==='ASEL'?'Airplane (ASEL)':'Multiengine (AMEL)');
   const ref=cat?'61.63(b)':'61.63(c)';
   if(cat){
-   if(cred){
+   if(tgt==='AMEL'){
+    bottom='Commercial AMEL additional category: meet the full 61.129(b) experience checklist. '+AMEL_LOGBOOK;
+   } else if(cred){
     bottom = p.level==='ppl' ? '30 hrs minimum in '+tgt+' (20 dual + 10 solo)' : '70 hrs minimum in '+tgt+(S.goal==='cpl'?' — skip Private ASEL to save a checkride':'')+' (20 dual + 50 solo PIC)';
    } else {
     bottom = p.level==='ppl' ? 'Full 61.109(a): 40 hrs total flight time, incl. 20 dual + 10 solo in '+tgt : (glider ? 'Full 61.129(a): 250 hrs total time + 100 hrs powered (glider time is unpowered), incl. 20 dual + 50 airplane PIC' : 'Full 61.129(a): 250 hrs total time, incl. 20 dual + 50 airplane PIC');
    }
    if(p.level==='ppl') bd=breakdown('Show 61.109(a) breakdown', (cred?['Total-time line: the 40 h is flight time; the other-category time covers it (61.109(a)) — uncheck “Has 40+ hrs” to see the full note']:['40 h total flight time (61.109(a))']).concat(B109).concat(['All 20 h dual, 10 h solo and each 61.109(a) item must be in airplanes; other-category time counts only toward the 40 h total.']));
+   else if(tgt==='AMEL') bd=breakdown('Show 61.129(b) breakdown', B129AMEL);
    else bd=breakdown('Show 61.129(a) breakdown', (glider?(cred?['250 h total flight time: covered by glider time (61.129(a))']:['250 h total flight time as a pilot (61.129(a))']).concat(['100 h in powered aircraft, 50 h of it in airplanes (61.129(a)(1)) — glider time is unpowered and does NOT count here','100 h PIC, incl. 50 h in airplanes and 50 h XC (10 h in airplanes) (61.129(a)(2))']):(cred?['Total, powered, PIC and PIC XC lines: covered by the other-category time (61.129(a), (a)(1), (a)(2)) — uncheck “Has 250+ hrs” to see all lines']:B129ALL.slice(0,3))).concat(B129.map((x,i)=>i===6?x+' — covered by the 50 h solo PIC':x)));
   } else {
    bottom='No minimum hours (train to proficiency) (61.63(c)(3))';
@@ -306,11 +324,12 @@ function build(){
   ends.push(E('A.1','Practical test prerequisites (61.39(a)(6)(i) and (ii))'));
   if(glider) ends.push(E('A.2','Only if deficient on the knowledge test', true));
   frEnd(ends);
-  if(glider) traps.push('<span class="tag">Glider</span>Glider time is flight time, but a glider certificate can be earned with as little as '+(p.level==='ppl'?'10':'25')+' h, so the “Has '+(p.level==='ppl'?'40+':'250+')+' hrs” credit starts <b>off</b> for glider pilots. Check the logbook.'+(p.level!=='ppl'?' Gliders are unpowered: glider time does <b>not</b> count toward the 100 h in powered aircraft (61.129(a)(1)); they still need 100 h powered, at least 50 h in airplanes.':''));
+  if(glider) traps.push('<span class="tag">Glider</span>Glider time is flight time, but a glider certificate can be earned with as little as '+(p.level==='ppl'?'10':'25')+' h, so the “Has '+(p.level==='ppl'?'40+':'250+')+' hrs” credit starts <b>off</b> for glider pilots. Check the logbook.'+(p.level!=='ppl'?' Gliders are unpowered: glider time does <b>not</b> count toward the 100 h in powered aircraft ('+(tgt==='AMEL'?'61.129(b)(1)':'61.129(a)(1)')+'); they still need 100 h powered, at least 50 h in airplanes.':''));
   if(cat){
-   traps.push('<span class="tag">Category ≠ class</span>A category add is not a class add: the “no minimum hours” rule of 61.63(c)(3) does not apply. The full '+(p.level==='ppl'?'61.109(a)':'61.129(a)')+' experience is required (61.63(b)(1)).');
+   traps.push('<span class="tag">Category ≠ class</span>A category add is not a class add: the “no minimum hours” rule of 61.63(c)(3) does not apply. The full '+(p.level==='ppl'?'61.109(a)':tgt==='AMEL'?'61.129(b)':'61.129(a)')+' experience is required (61.63(b)(1)).');
    traps.push(frTrap(S.tw.fr, craft));
    traps.push('<span class="tag info">PIC time</span>During dual in the new category they are not rated, so they cannot log PIC (61.51(e)(1)(i)); solo time as sole occupant counts (61.51(e)(1)(ii)).');
+   if(tgt==='AMEL') traps.push('<span class="tag info">Logbook</span>'+AMEL_LOGBOOK);
    if(p.level!=='ppl') traps.push(glider?'<span class="tag info">Cheapest path</span>Go straight to Commercial '+tgt+': no Private '+tgt+' checkride first. The Commercial Airplane knowledge test is still required, because 61.63(b)(4) does not exempt glider ratings.':'<span class="tag info">Cheapest path</span>Go straight to Commercial '+tgt+': no Private '+tgt+' checkride first, and no knowledge test (61.63(b)(4)).');
   } else {
    traps.push('<span class="tag info">Class add</span>No specified training time (61.63(c)(3)); train to proficiency, then practical test.');
@@ -331,7 +350,8 @@ function build(){
   else if(amel && S.cls==='ASEL') bottom='New class (AMEL) at a new certificate level: meet the full 61.129(b) multiengine commercial experience + Commercial written test. Commercial ASEL is NOT required first: 61.123(h) only requires at least a Private Pilot certificate.';
   else if(amel && S.cls==='AMEL') bottom='Meet 61.129(b) experience for Commercial AMEL';
   else bottom='Commercial in a new category: full 61.129('+(amel?'b':'a')+') experience in '+p.target+' (includes the solo/PIC time in that category)';
-  bd=breakdown('Show 61.129 breakdown', amel?['Commercial AMEL: 61.129(b) — 250 h total, 50 h in airplanes, 20 h training, 10 h solo or PIC duties in a multiengine airplane']:B129ALL);
+  bd=amel?breakdown('Show 61.129(b) breakdown',B129AMEL):breakdown('Show 61.129 breakdown',B129ALL);
+  if(amel) traps.push('<span class="tag info">Logbook</span>'+AMEL_LOGBOOK);
   written='<span class="yn yes">YES</span> — commercial knowledge test, 14 CFR § 61.123(d)';
   ends.push(E('A.38'));ends.push(E('A.39'));
   if(newCat) ends.push(E('A.76','Solo PIC in the airplane, before solo (61.31(d)(2))'));
@@ -341,7 +361,7 @@ function build(){
   if(newCat){
    traps.push(frTrap(S.tw.fr, craft));
    traps.push('<span class="tag info">PIC time</span>During dual in the airplane they are not rated, so they cannot log PIC (61.51(e)(1)(i)); solo time as sole occupant counts (61.51(e)(1)(ii)).');
-   if(S.cls==='GL') traps.push('<span class="tag">Glider</span>Glider time is unpowered: it does not count toward the 100 h in powered aircraft (61.129(a)(1)); they still need 100 h powered, at least 50 h in airplanes.');
+   if(S.cls==='GL') traps.push('<span class="tag">Glider</span>Glider time is unpowered: it does not count toward the 100 h in powered aircraft ('+(amel?'61.129(b)(1)':'61.129(a)(1)')+'); they still need 100 h powered, at least 50 h in airplanes.');
   }
   if(!irAirplane()) traps.push(S.tw.vfr?'<span class="tag">61.133(b)</span><b>Day VFR / no passengers for hire:</b> 61.133(b) only limits carrying <b>passengers</b> for hire on cross-country flights over 50 NM or at night. No Instrument Airplane rating is needed for day-VFR pipeline patrol.':'<span class="tag info">61.133(b)</span>Without an instrument-airplane rating the commercial airplane certificate carries the 61.133(b) limitation.'+(irOther()?' An instrument-<b>helicopter</b> rating does not remove it: 61.133(b) requires an instrument rating in the same category and class (airplane).':''));
   if(S.goal==='amel' && amel) traps.push('<span class="tag info">Complex</span>The commercial AMEL checkride is flown in a multiengine airplane; complex (A.72) applies before acting as PIC if the airplane is complex.');
