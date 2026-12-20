@@ -426,7 +426,7 @@ function build(){
    written='<span class="yn yes">YES</span> — normally FIA for a first airplane flight instructor rating, including an applicant with only a ground instructor or glider flight instructor certificate. AFA is for certain added ratings when the applicant already holds a flight instructor certificate under Subpart H. Check the <a href="https://www.faa.gov/training_testing/testing/testing_matrix">FAA testing matrix</a>.';
   }
   if(!classAdd){
-   written+=foiExempt?' FOI exempt based on the selected flight/ground instructor certificate (61.183(e)(1)).':' FOI required unless exempt: existing flight/ground instructor certificate, qualifying teacher certificate, or employed as a teacher at an accredited college or university (61.183(e)).';
+   written+=foiExempt?' FOI exempt based on the selected flight/ground instructor certificate (61.183(e)(1)).':' FOI required unless exempt: existing flight/ground instructor certificate, a current teacher’s certificate from a state, county, city, or municipality authorizing teaching at grade 7 or higher, or employed as a teacher at an accredited college or university (61.183(e)).';
    if(!foiExempt) ends.push(E('A.45','FOI knowledge-test preparation sample; not for an exempt applicant (61.183(e))',true));
    ends.push(E('A.46','Training/preparation sample only; not a universal FAA requirement for first-attempt knowledge-test admission. Verify the actual test code and testing-matrix authorization column.',true));
   }
@@ -445,8 +445,8 @@ function build(){
 
 function render(){
  const p=path();
- pills(document.getElementById('cert'), CERTS, v=>S.cert===v, v=>{S.cert=v; if(v==='none') S.cls='none';});
- pills(document.getElementById('cls'), CLS, v=>S.cls===v, v=>{S.cls=v;});
+ pills(document.getElementById('cert'), CERTS, v=>S.cert===v, v=>{S.cert=v; if(v==='none'){S.cls='none'; S.ir=false; S.foiCert=false; S.cfiap=false;}});
+ pills(document.getElementById('cls'), CLS, v=>S.cls===v, v=>{if((S.cls==='RH')!==(v==='RH') || !['ASEL','AMEL','RH'].includes(v)) S.ir=false; S.cls=v;});
  pills(document.getElementById('ir'), [['ir',S.cls==='RH'?'Instrument–Helicopter':'Instrument–Airplane']], ()=>S.ir, ()=>{S.ir=!S.ir;}, 'tog');
  pills(document.getElementById('goal'), GOALS, v=>S.goal===v, v=>{S.goal=v;});
  const twItems=TW.slice();
