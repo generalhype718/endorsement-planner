@@ -569,6 +569,156 @@ render();
 showPlannerRoute();
 window.addEventListener('hashchange',()=>showPlannerRoute(true));
 </script>
+<script>
+/* Send to Notes (preview). Read-only add-on: reads the rendered result, never changes Planner logic. */
+(function(){
+ const SHORTCUT_URL='shortcuts://run-shortcut?name=Save%20Endorsement&input=clipboard';
+ const clean=s=>String(s||'').replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim();
+ function txt(el){
+  if(!el) return '';
+  const c=el.cloneNode(true);
+  c.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));
+  c.querySelectorAll('.tag').forEach(t=>{ const s=clean(t.textContent); t.replaceWith(s?s+': ':''); });
+  c.querySelectorAll('li').forEach(li=>{ li.prepend('• '); li.append('\n'); });
+  c.querySelectorAll('p,div,h1,h2,h3,ol,ul,summary').forEach(b=>b.append('\n'));
+  return clean(c.textContent).split('\n').map(l=>l.trim()).filter(Boolean).join('\n');
+ }
+ const today=()=>new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+ function sec(lines,title,body){ body=Array.isArray(body)?body.filter(Boolean).join('\n'):clean(body); if(body) lines.push('',title.toUpperCase(),body); }
+
+ function endBlock(d){
+  const k=clean(d.querySelector('summary .k')?.textContent);
+  const spans=[...(d.querySelector('summary')?.children||[])].filter(s=>!s.classList.contains('k')&&!s.classList.contains('chev'));
+  const out=[k+' — '+(spans[0]?txt(spans[0]).replace(/\n/g,' | '):'')];
+  const sample=d.querySelector('.tmpl p.txt'); if(sample) out.push('AC sample: '+clean(sample.textContent));
+  const ta=d.querySelector('textarea.draft');
+  if(ta && sample && clean(ta.value)!==clean(endorsementDraft(k,AC[k]?.x||''))) out.push('Working draft (edited):\n'+clean(ta.value));
+  return out.join('\n');
+ }
+ function plannerText(){
+  const board=document.getElementById('board'); const L=[];
+  const title=clean(board.querySelector('.scenario')?.textContent).replace(/^★\s*/,'');
+  L.push('ENDORSEMENT PLANNER — '+title, today());
+  const prof=[];
+  const ex=clean(board.querySelector('.example')?.textContent); if(ex) prof.push(ex);
+  const path=clean(board.querySelector('.path')?.textContent); if(path) prof.push(path);
+  const on=[...document.querySelectorAll('#ir button[aria-pressed="true"], #tw button[aria-pressed="true"]')].map(b=>clean(b.textContent));
+  prof.push('Toggles on: '+(on.length?on.join('; '):'none'));
+  const credit=[...document.querySelectorAll('#board button[aria-pressed="true"]')].map(b=>clean(b.textContent));
+  if(credit.length) prof.push('Selected in results: '+credit.join('; '));
+  sec(L,'Pilot profile / selections',prof);
+
+  const grps=[...board.querySelectorAll(':scope > .grp')];
+  const bottom=grps.find(g=>/Bottom Line/i.test(g.querySelector('h3')?.textContent||''));
+  if(bottom){ const parts=[]; [...bottom.children].forEach(ch=>{ if(ch.tagName==='H3') return; if(ch.tagName==='DETAILS'){ parts.push(clean(ch.querySelector('summary').textContent)+':\n'+txt(ch.querySelector('ul'))); } else parts.push(txt(ch)); }); sec(L,'Minimums needed / experience & prerequisites',parts); }
+  const written=grps.find(g=>/^Written Test/i.test(g.querySelector('h3')?.textContent||''));
+  if(written){ sec(L,'Written test',[...written.children].filter(ch=>ch.tagName!=='H3').map(txt)); }
+
+  const ends=board.querySelector('#ends');
+  if(ends){ const parts=[]; [...ends.children].forEach(ch=>{
+    if(ch.tagName==='H3'||/Tap an endorsement/.test(ch.textContent)) return;
+    if(ch.classList.contains('lbl')) parts.push((parts.length?'\n':'')+clean(ch.textContent)+':');
+    else if(ch.matches('details.end')) parts.push(endBlock(ch));
+    else parts.push(txt(ch)); });
+   sec(L,'Required endorsements (AC 61-65K)',parts); }
+
+  const traps=board.querySelector('#traps');
+  if(traps){ const lis=[...traps.querySelectorAll('li')].map(li=>'• '+txt(li).replace(/\n/g,' ')); sec(L,'Key FAR citations, traps & manual-review reminders',lis.length?lis:txt(traps).replace(/^DPE Traps & Catches\n?/,'')); }
+  L.push('','Study and planning aid only. Instructor judgment, 14 CFR and AC 61-65K govern. Verify the actual logbook and records before signing.');
+  return L.join('\n');
+ }
+ function nightText(){
+  const v=document.getElementById('night-solo-view'); const L=[];
+  L.push('ENDORSEMENT PLANNER — '+clean(v.querySelector('h1').textContent), today());
+  sec(L,'Scenario',clean(v.querySelector('.sub').textContent));
+  const b=v.querySelector('.board');
+  const ol=b.querySelector('ol'); sec(L,'Minimums needed / experience & prerequisites',[...ol.children].map((li,i)=>(i+1)+'. '+txt(li).replace(/\n/g,' ')));
+  const g=b.querySelector('.grp'); const ps=[...g.querySelectorAll('p')];
+  sec(L,'Required endorsements (AC 61-65K)',ps[0]?txt(ps[0]):'');
+  sec(L,'Key FAR citations, traps & manual-review reminders',ps.slice(1).map(txt));
+  L.push('','Study aid only. Verify the actual training, current logbook endorsements and conditions.');
+  return L.join('\n');
+ }
+ function referenceText(){
+  const v=document.getElementById('reference-view'); const b=document.getElementById('reference-body'); const L=[];
+  L.push('ENDORSEMENT PLANNER — '+clean(v.querySelector('#reference-title').textContent), today());
+  sec(L,'Scenario',clean(v.querySelector('.sub').textContent));
+  const kids=[...b.children]; let mode=''; const verify=[],ends=[],rules=[],dates=[];
+  kids.forEach(ch=>{
+   if(/^H2$/.test(ch.tagName)){ mode=clean(ch.textContent); return; }
+   if(ch.matches('details')) mode='dates';
+   if(mode==='What to verify') verify.push(txt(ch));
+   else if(mode==='Official rules') rules.push([...ch.querySelectorAll('li')].map(li=>'• '+clean(li.textContent)).join('\n')||txt(ch));
+   else if(mode==='FAA sample endorsements') ends.push(txt(ch));
+   else if(ch.matches('details')){
+    const f=id=>document.getElementById(id)?.value||'';
+    const any=f('check-finish')||f('check-knowledge')||f('check-stop');
+    if(any){ dates.push('Finish date: '+(f('check-finish')||'—')+'; knowledge-test pass: '+(f('check-knowledge')||'—')+'; discontinuance: '+(f('check-stop')||'—')); dates.push(clean(document.getElementById('date-result')?.textContent)); }
+    else dates.push('No dates entered.');
+    dates.push('Optional deadline check covers the ordinary knowledge-test window and prior-credit date only. Verify exceptions, the report and §61.39(g) separately.');
+   } else verify.push(txt(ch));
+  });
+  sec(L,'Minimums needed / experience & prerequisites',verify);
+  sec(L,'Required endorsements (AC 61-65K)',ends.length?ends:'No specific AC 61-65K sample listed on this card.');
+  sec(L,'Key FAR citations, traps & manual-review reminders',rules);
+  if(dates.length) sec(L,'Deadline check',dates);
+  L.push('','Study aid only. Verify the applicant\'s records before signing.');
+  return L.join('\n');
+ }
+ function buildNotesText(){
+  if(!document.getElementById('night-solo-view').hidden) return nightText();
+  if(!document.getElementById('reference-view').hidden) return referenceText();
+  return plannerText();
+ }
+ window.buildNotesText=buildNotesText;
+
+ function legacyCopy(text){
+  const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
+  ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+  document.body.appendChild(ta);
+  const sel=document.getSelection(); const saved=sel.rangeCount?sel.getRangeAt(0):null;
+  ta.focus(); ta.select(); ta.setSelectionRange(0,text.length);
+  let ok=false; try{ ok=document.execCommand('copy'); }catch(_){}
+  ta.remove(); if(saved){ sel.removeAllRanges(); sel.addRange(saved); }
+  return ok;
+ }
+ function copyText(text){
+  if(navigator.clipboard && window.isSecureContext){
+   return navigator.clipboard.writeText(text).then(()=>true).catch(()=>legacyCopy(text));
+  }
+  return Promise.resolve(legacyCopy(text));
+ }
+ function isAppleTouch(){ const ua=navigator.userAgent; return /iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1); }
+
+ function bar(){
+  const d=document.createElement('div'); d.className='notes-bar no-print';
+  d.innerHTML='<button type="button" class="notes-btn primary" data-notes="send">Send to Notes</button><button type="button" class="notes-btn" data-notes="copy">Copy text</button><span class="notes-status" role="status" aria-live="polite"></span><textarea class="notes-fallback" readonly hidden aria-label="Notes text (select and copy)"></textarea>';
+  return d;
+ }
+ function status(b,msg,fallbackText){
+  const s=b.querySelector('.notes-status'); s.textContent=msg;
+  const f=b.querySelector('.notes-fallback');
+  if(fallbackText){ f.hidden=false; f.value=fallbackText; } else { f.hidden=true; f.value=''; }
+  clearTimeout(b._t); if(!fallbackText) b._t=setTimeout(()=>{s.textContent='';},6000);
+ }
+ document.addEventListener('click',async e=>{
+  const btn=e.target.closest('button[data-notes]'); if(!btn) return;
+  const b=btn.closest('.notes-bar'); const text=buildNotesText();
+  const ok=await copyText(text);
+  if(btn.dataset.notes==='copy'){ status(b, ok?'Copied. Paste into Notes or anywhere.':'Copy failed. Select the text below and copy it.', ok?'':text); return; }
+  if(!ok){ status(b,'Copy failed. Select the text below and copy it.', text); return; }
+  if(isAppleTouch()){ status(b,'Copied & opening Notes shortcut…'); window.location.href=SHORTCUT_URL; }
+  else status(b,'Copied. Paste into Notes (the Save Endorsement shortcut runs on iPad/iPhone).');
+ });
+
+ const css=document.createElement('style');
+ css.textContent='.notes-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}.notes-btn{appearance:none;min-height:44px;min-width:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--marker);background:#fff;color:var(--marker);font:600 15px/1 inherit;cursor:pointer}.notes-btn.primary{background:var(--marker);color:#fff}.notes-btn:focus-visible{outline:3px solid #9cc3ff;outline-offset:1px}.notes-status{font-size:14px;color:var(--muted);flex:1 1 180px}.notes-fallback{flex-basis:100%;width:100%;min-height:140px;font:14px/1.4 ui-monospace,Menlo,monospace}@media print{.notes-bar{display:none}}';
+ document.head.appendChild(css);
+ document.getElementById('board').after(bar());
+ document.querySelector('#night-solo-view .board').after(bar());
+ document.getElementById('reference-body').after(bar());
+})();
+</script>
 <script>if("serviceWorker" in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }</script>
 </body>
 </html>
