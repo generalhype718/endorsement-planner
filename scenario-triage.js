@@ -7,10 +7,28 @@
   const library = (id, label) => ["#/library?q=" + encodeURIComponent(id), label];
   const ROUTES = {
     retest: {
-      title: "Retest after a failure",
-      gate: "Do not reapply after a failed knowledge or practical test until an authorized instructor provides the necessary additional training, determines proficiency, and endorses it (A.77). A practical retest also needs applicable §61.39 prerequisites; a CFI spin-instruction failure adds §61.49(b). Expiration alone is not a failure.",
+      title: "Retest after failed knowledge or practical test",
+      gate: "Do not reapply after a failed knowledge or practical test until an authorized instructor provides the necessary additional training, determines proficiency, and endorses it (A.77). A.2 is the separate knowledge-test deficiency review, not the retest endorsement. Failure of any area fails the practical test. The 60-day rule after discontinuance is credit for passed areas, not a waiting period before retesting. A CFI spin-instruction failure adds §61.49(b). Expiration alone is not a failure.",
       ask: "Which test was failed, which items are on the notice, who gave the additional training, and are the test report and practical-test prerequisites still current?",
-      refs: ["61.49(a)", "61.49(b)", "61.39"], links: [finder("retest","Open retest prerequisites and A.77")]
+      refs: ["61.49(a)", "61.49(b)", "61.43(c)", "61.43(e)", "61.43(f)", "61.39"], links: [finder("retest","Open retest prerequisites and A.77")]
+    },
+    "foreign-license": {
+      title: "Foreign license basis for a U.S. private certificate",
+      gate: "A qualifying holder of a foreign private-or-higher pilot license issued by an ICAO contracting state may apply for a U.S. private certificate based on it, with appropriate ratings (61.75). Check eligibility, English, medical, the rule that the applicant not already hold a U.S. pilot certificate other than a student certificate, private-level privileges, and that the U.S. certificate identifies the foreign license and country. Citizenship / TSA checks under 49 CFR Part 1552 are separate and are never a substitute for foreign-license eligibility.",
+      ask: "Which foreign license and country, what ratings are on it, does the applicant already hold a U.S. pilot certificate other than student, and what English and medical documents are in hand?",
+      refs: ["61.75", "61.75(b)", "61.75(c)", "61.75(d)"], links: [finder("foreign-license","Open foreign-license checks")]
+    },
+    "non-faa-training": {
+      title: "Non-FAA instructor training credit",
+      gate: "Training may be credited from an Armed Force instructor in a qualifying U.S. or foreign contracting-state military pilot program, or from a foreign contracting-state-authorized instructor giving the training outside the United States (61.41). Those instructors may endorse only that the training was given. Verify records and the specific experience requirements. This is not 61.73 military competency.",
+      ask: "Who gave the training, under which military or foreign authorization, where was it given, and which certificate or rating experience rules still need to be met?",
+      refs: ["61.41", "61.41(a)", "61.41(b)"], links: [finder("non-faa-training","Open 61.41 training-credit checks")]
+    },
+    military: {
+      title: "Military competency",
+      gate: "A qualifying U.S. military pilot or former military pilot may apply on the basis of military qualifications for a commercial certificate with appropriate category/class, an instrument rating, and/or a type rating (61.73). This is not automatic credit for any military training. Check exclusions, qualifying official evidence, the military competency aeronautical knowledge test, and §§61.73(b) and (h). Distinguish 61.73 from 61.41 training credit.",
+      ask: "Is the applicant a qualifying U.S. military or former military pilot, which official records are in hand, and is this a 61.73 competency application or only 61.41 training credit?",
+      refs: ["61.73", "61.73(b)", "61.73(h)", "61.41"], links: [finder("military","Open military competency checks")]
     },
     "knowledge-expiry": {
       title: "Knowledge-test date and practical-test prerequisites",
@@ -154,6 +172,9 @@
     const amCommercial=(!initialCFI||has(/\b(?:new|initial) commercial\b/))&&(applicant("commercial")||has(/\bcommercial\b[^.!?;]{0,40}\b(?:taa|missing training)\b/));
     const amPrivate=applicant("private")||has(/\b(?:ppl|private)\s+(?:checkride|practical|candidate|applicant|requirements)\b/);
     on("retest", (test&&has(/\bfail(?:s|ed|ure)?\b|\bunsatisfactory\b|\bnotice of disapproval\b/))||has(/\b(?:a\.?\s*77|61\.49|re[- ]?test)\b/));
+    on("foreign-license", has(/\b(?:foreign (?:pilot )?licen[cs]e|61\.75|icao (?:contracting )?state|based on (?:a |the )?foreign)\b/));
+    on("non-faa-training", has(/\b(?:61\.41|non[- ]faa instructor|foreign instructor|armed force instructor|training credit)\b/));
+    on("military", has(/\b(?:61\.73|military competenc\w*|military pilot|former military)\b/));
     on("knowledge-expiry", has(/\b(?:knowledge test|tests?|test report|written|par|fia|foi|cax)\b/)&&has(/\b(?:expired|valid|current|expiry|date(?:d)?|calendar months|months? (?:ago|old)|days? ago|how long)\b/));
     on("night-solo", (soloContext||studentEndorseContext)&&has(/\b(?:night|tonight|sunset|dark|civil twilight|a\.?\s*5|61\.87\(o\))\b/));
     on("solo-renew", lostInstructor||(soloContext||studentEndorseContext)&&(makeChange||renewal));
@@ -181,7 +202,7 @@
     if(ageNumber!=null&&ageNumber<16&&hits.includes("first-solo")) leads.push("If the stated age is confirmed, under 16 does not satisfy airplane student-pilot eligibility. Verify 61.83(a).");
     if(hits.includes("cfi")&&has(/\b(?:no|without|lacks|not rated for)\s+(?:an?\s+)?(?:instrument[- ]airplane(?: rating)?|instrument rating|ir|instrument privileges)\b/)) leads.push("If instrument-airplane rating or privileges are absent, the applicant cannot meet the initial airplane CFI prerequisite. Verify 61.183(c)(2).");
     if(hits.includes("cfi")&&hours.some(h=>h.key==="picASEL"&&h.value<15)) leads.push("If verified, less than 15 hours PIC in ASEL does not satisfy 61.183(j). Total or unqualified hours do not fill the gap.");
-    const ordered=["retest","knowledge-expiry","night-solo","solo-renew","solo-xc","first-solo","tsa","part141","basicmed","reinstate","cfi-training"];
+    const ordered=["retest","foreign-license","non-faa-training","military","knowledge-expiry","night-solo","solo-renew","solo-xc","first-solo","tsa","part141","basicmed","reinstate","cfi-training"];
     const priority=k=>ordered.includes(k)?ordered.indexOf(k):ordered.length;
     hits.sort((a,b)=>priority(a)-priority(b));
     return {hits, hours, leads};

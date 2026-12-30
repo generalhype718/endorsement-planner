@@ -1,0 +1,10 @@
+{
+  "name": "endorsement-planner",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}
